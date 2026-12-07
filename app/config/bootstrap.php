@@ -23,6 +23,11 @@ $app = Flight::app();
  */
 $config = require('config.php');
 
+// Fonctions d'aide pour les vues (e(), money()) et démarrage de la session.
+// La session démarre avant services.php : Tracy réutilise alors celle-ci au lieu d'en créer une autre.
+require(__DIR__ . $ds . '..' . $ds . 'utils' . $ds . 'helpers.php');
+\app\utils\Session::start();
+
 /*
  * Load the services file.
  * A "service" is basically something special that you want to use in your app.

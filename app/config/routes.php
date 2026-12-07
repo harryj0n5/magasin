@@ -1,39 +1,47 @@
 <?php
 
-use app\controllers\ApiExampleController;
+use app\controller\AuthController;
+use app\controller\ErrorController;
+use app\controller\HomeController;
+use app\controller\ProductController;
 use app\middlewares\SecurityHeadersMiddleware;
 use flight\Engine;
 use flight\net\Router;
 
-/** 
- * @var Router $router 
+/**
+ * Toutes les routes de l'application.
+ * Règle : une route qui modifie des données est toujours en POST (jamais en GET).
+ *
+ * @var Router $router
  * @var Engine $app
  */
 
-// This wraps all routes in the group with the SecurityHeadersMiddleware
-$router->group('', function(Router $router) use ($app) {
+// Adresse inconnue -> page 404 personnalisée
+$app->map('notFound', function () use ($app) {
+	(new ErrorController($app))->notFound();
+});
 
-	$router->get('/', function() use ($app) {
-		$app->render('welcome', [ 'message' => 'You are gonna do great things!' ]);
-	});
+// Ce groupe applique les en-têtes de sécurité à toutes les routes
+$router->group('', function (Router $router) {
 
-	$router->get('/hello-world/@name', function($name) {
-		echo '<h1>Hello world! Oh hey '.$name.'!</h1>';
-	});
+	// Accueil
+	$router->get('/', [ HomeController::class, 'index' ]);
 
-	$router->get('/db-test', function() use ($app) {
-		$version = $app->db()->query('SELECT sqlite_version()')->fetchColumn();
-		$app->json([
-			'success' => true,
-			'message' => 'Connexion SQLite réussie',
-			'sqlite_version' => $version,
-		], 200, true, 'utf-8', JSON_PRETTY_PRINT);
-	});
+	// Inscription, connexion, déconnexion
+	$router->get('/register', [ AuthController::class, 'registerForm' ]);
+	$router->post('/register', [ AuthController::class, 'register' ]);
+	$router->get('/login', [ AuthController::class, 'loginForm' ]);
+	$router->post('/login', [ AuthController::class, 'login' ]);
+	$router->post('/logout', [ AuthController::class, 'logout' ]);
 
-	$router->group('/api', function() use ($router) {
-		$router->get('/users', [ ApiExampleController::class, 'getUsers' ]);
-		$router->get('/users/@id:[0-9]', [ ApiExampleController::class, 'getUser' ]);
-		$router->post('/users/@id:[0-9]', [ ApiExampleController::class, 'updateUser' ]);
-	});
-	
+	// Produits (l'identifiant doit être un nombre, sinon c'est une 404)
+	$router->get('/produits', [ ProductController::class, 'index' ]);
+	$router->get('/produits/nouveau', [ ProductController::class, 'createForm' ]);
+	$router->post('/produits', [ ProductController::class, 'create' ]);
+	$router->get('/produits/@id:[0-9]+', [ ProductController::class, 'show' ]);
+	$router->get('/produits/@id:[0-9]+/modifier', [ ProductController::class, 'editForm' ]);
+	$router->post('/produits/@id:[0-9]+/modifier', [ ProductController::class, 'update' ]);
+	$router->get('/produits/@id:[0-9]+/supprimer', [ ProductController::class, 'deleteConfirm' ]);
+	$router->post('/produits/@id:[0-9]+/supprimer', [ ProductController::class, 'delete' ]);
+
 }, [ SecurityHeadersMiddleware::class ]);

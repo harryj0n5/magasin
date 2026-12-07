@@ -94,6 +94,12 @@ if (isset($config['database']['file_path']) === true) {
 	$dsn = 'sqlite:' . $config['database']['file_path'];
 	$pdoClass = Debugger::$showBar === true ? PdoQueryCapture::class : PdoWrapper::class;
 	$app->register('db', $pdoClass, [ $dsn, null, null ]);
+
+	// SQLite n'active pas les clés étrangères par défaut : on le fait à chaque connexion.
+	$db = $app->db();
+	$db->exec('PRAGMA foreign_keys = ON');
+	$db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+	$db->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
 }
 
 /**********************************************
