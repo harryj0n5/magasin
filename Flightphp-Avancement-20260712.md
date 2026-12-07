@@ -13,7 +13,7 @@
 | ETU 2 (numéro étudiant du membre 2) | ETU004145 |
 | Contexte choisi (gargote, papeterie, autre) | magasin |
 | Nom du projet | magasin |
-| Adresse du dépôt Git | … |
+| Adresse du dépôt Git | https://github.com/harryj0n5/magasin.git |
 
 **Légende des statuts :** `À faire` · `En cours` · `Terminé` · `Bloqué`
 
