@@ -37,12 +37,12 @@
 
 ## Étape 1 : Organisation du binôme
 
-- [ ] Contexte et nom du projet choisis
-- [ ] Dépôt Git partagé créé, les deux membres y ont accès
-- [ ] `.gitignore` en place (au minimum `vendor/`)
-- [ ] Règles de travail écrites (branches, messages de commit)
+- [x] Contexte et nom du projet choisis
+- [x] Dépôt Git partagé créé, les deux membres y ont accès
+- [x] `.gitignore` en place (au minimum `vendor/`)
+- [x] Règles de travail écrites (branches, messages de commit)
 
-**Répartition du travail pour cette étape :** …
+**Répartition du travail pour cette étape :** ETU 1 (harryj0n5) : création du dépôt et accès du second membre. ETU 2 (zenoxys-k) : `.gitignore` et règles de travail . Ensemble : choix du contexte « magasin » et du nom **Tsenako**.
 
 **Difficultés rencontrées :** …
 
@@ -50,10 +50,10 @@
 
 ## Étape 2 : Environnement
 
-- [ ] PHP installé (version : …)
-- [ ] Composer installé (version : …)
-- [ ] Extension `pdo_sqlite` présente (vérifiée avec `php -m`)
-- [ ] Environnement identique ou comparable chez les deux membres
+- [x] PHP installé (version : …)
+- [x] Composer installé (version : …)
+- [x] Extension `pdo_sqlite` présente (vérifiée avec `php -m`)
+- [x] Environnement identique ou comparable chez les deux membres
 
 **Difficultés rencontrées et solutions trouvées :** …
 
@@ -61,28 +61,41 @@
 
 ## Étape 3 : Premier « Hello » avec Flight
 
-- [ ] FlightPHP installé
-- [ ] Une première route répond dans le navigateur
-- [ ] Choix de départ : minimal / squelette (barrer la mention inutile)
-- [ ] Le rôle de chaque dossier ou fichier principal est compris
+- [x] FlightPHP installé
+- [x] Une première route répond dans le navigateur
+- [x] Choix de départ : minimal / squelette (barrer la mention inutile)
+- [x] Le rôle de chaque dossier ou fichier principal est compris
 
 **Explication, en 3 lignes, du chemin parcouru par une requête (navigateur, route, réponse) :**
 
-…
+Le navigateur envoie une requête HTTP (méthode + URL) au serveur PHP, qui exécute `public/index.php` et démarre FlightPHP.Flight compare l'URL et la méthode aux routes déclarées (`app/config/routes.php`), applique les middlewares puis appelle le contrôleur, qui s'appuie sur le service et le repository (PDO/SQLite) pour lire ou écrire les données.
+Le contrôleur choisit une vue PHP, la rend dans le layout commun et renvoie la réponse HTML (ou une redirection) au navigateur.
 
 ---
 
 ## Étape 4 : Cahier des charges et note de recherche
 
-- [ ] Cahier des charges lu par les deux membres
-- [ ] Rôles et droits de chaque rôle définis (tableau ci-dessous)
-- [ ] Réponses aux pistes de recherche commencées
+- [x] Cahier des charges lu par les deux membres
+- [x] Rôles et droits de chaque rôle définis (tableau ci-dessous)
+- [x] Réponses aux pistes de recherche commencées
 
 **Droits par rôle :**
 
+
 | Action | Visiteur | Utilisateur | Gestionnaire | Administrateur |
 |---|---|---|---|---|
-| … | … | … | … | … |
+| Voir la page d'accueil, s'inscrire, se connecter | Oui | Oui | Oui | Oui |
+| Consulter le tableau de bord et son profil | Non | Oui | Oui | Oui |
+| Consulter la liste et le détail des clients | Non | Oui | Oui | Oui |
+| Créer et modifier un client | Non | Non | Oui | Oui |
+| Supprimer un client | Non | Non | Oui | Oui |
+| Consulter le catalogue de produits | Non | Oui | Oui | Oui |
+| Créer / modifier / supprimer ses produits (corbeille personnelle) | Non | Oui | Oui | Oui |
+| Modifier ou supprimer les produits de tous | Non | Non | Oui | Oui |
+| Gérer les catégories | Non | Non | Non | Oui |
+| Purger définitivement (corbeille de tous) | Non | Non | Non | Oui |
+| Changer le rôle d'un compte | Non | Non | Non | Oui |
+
 
 **Pistes de recherche traitées :**
 
@@ -94,16 +107,18 @@
 
 ## Étape 5 : Modèle de données et base SQLite
 
-- [ ] Attributs, types, clés et contraintes définis pour chaque entité
-- [ ] Schéma du modèle dessiné (image ou fichier ajouté au dépôt)
-- [ ] Fichier `schema.sql` écrit
-- [ ] Fichier `seed.sql` avec des données de démonstration
-- [ ] Base SQLite créée à partir des scripts
-- [ ] Connexion PDO fonctionnelle
+- [x] Attributs, types, clés et contraintes définis pour chaque entité
+- [x] Schéma du modèle dessiné (image ou fichier ajouté au dépôt)
+- [x] Fichier `schema.sql` écrit
+- [x] Fichier `seed.sql` avec des données de démonstration
+- [x] Base SQLite créée à partir des scripts
+- [x] Connexion PDO fonctionnelle
 
 **Entités retenues et choix importants (clés, contraintes, suppression logique ou non) :**
 
-…
+Entités : `users` (e-mail unique, mot de passe haché, rôle limité par `CHECK` à user / gestionnaire / admin), `clients` (nom, e-mail unique, téléphone, adresse, dates de création/mise à jour), `categories` (nom unique), `products` (SKU unique, prix/stock/seuil ≥ 0, catégorie et propriétaire en clé étrangère `ON DELETE RESTRICT`, suppression logique par `deleted_at`), `audit_log` (`user_id` mis à NULL si l'utilisateur est supprimé), `user_tokens` (empreinte SHA-256, expiration), `login_attempts` (e-mail, IP, date).
+Clés étrangères activées par `PRAGMA foreign_keys = ON` ; suppression logique pour les produits, suppression définitive pour les clients (après confirmation).
+Répartition : ETU 1 : tables `users`, `categories`, `products`, `audit_log`, script `init_db.php` et connexion PDO. ETU 2 : tables `clients`, `user_tokens`, `login_attempts`, schéma dessiné et `seed.sql`.
 
 **Difficultés rencontrées :** …
 
@@ -113,17 +128,17 @@
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Liste | [ ] | … | … |
-| Pagination | [ ] | … | … |
-| Détail | [ ] | … | … |
-| Page 404 pour un identifiant inexistant | [ ] | … | … |
-| Formulaire de création avec validation côté serveur | [ ] | … | … |
-| Modification | [ ] | … | … |
-| Suppression avec confirmation | [ ] | … | … |
-
+| Liste | [ ] | … | ETU 1 |
+| Pagination | [ ] | … | ETU 1 |
+| Détail | [ ] | … | ETU 1 |
+| Page 404 pour un identifiant inexistant | [ ] | … | ETU 1 |
+| Formulaire de création avec validation côté serveur | [ ] | … | ETU 2 |
+| Modification | [ ] | … | ETU 2 |
+| Suppression avec confirmation | [ ] | … | ETU 2 |
 **Choix techniques justifiés (organisation du code, gestion des erreurs, validation) :**
 
-…
+Organisation en couches modèle → repository → service → contrôleur → vue : le SQL reste dans le repository, les règles métier dans le service, ce qui permet de se répartir le travail sans conflit. Requêtes PDO préparées partout. Validation faite côté serveur (nom 2 à 120 caractères, e-mail valide et unique, téléphone au format attendu), erreurs renvoyées par champ avec réaffichage des valeurs saisies. Identifiant inexistant : exception applicative convertie en page 404 personnalisée. Suppression en POST après confirmation, jamais en GET.
+
 
 ---
 
@@ -131,11 +146,11 @@
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Inscription | [ ] | … | … |
-| Connexion avec mot de passe haché | [ ] | … | … |
-| Déconnexion | [ ] | … | … |
-| Protection des pages selon le rôle | [ ] | … | … |
-| Contrôle des droits sur chaque route | [ ] | … | … |
+| Inscription | [ ] | … | ETU 2 |
+| Connexion avec mot de passe haché | [ ] | … | ETU 2 |
+| Déconnexion | [ ] | … | ETU 2 |
+| Protection des pages selon le rôle | [ ] | … | ETU 1 |
+| Contrôle des droits sur chaque route | [ ] | … | ETU 1 |
 
 **Test de sécurité réalisé (exemple : changer l'identifiant dans l'adresse) et résultat :**
 
@@ -171,7 +186,7 @@ Une ligne par séance de travail.
 
 | Date | Durée | Réalisé | Reste à faire | Blocages |
 |---|---|---|---|---|
-| … | … | … | … | … |
+| 07/12/26 | 1h30 | etapes 1 a 5 | etapes 6 a 9 | difficultes a trouver un nom |
 
 ---
 
@@ -179,8 +194,8 @@ Une ligne par séance de travail.
 
 | Membre | Principales contributions |
 |---|---|
-| Membre 1 | … |
-| Membre 2 | … |
+| Membre 1 | Dépôt Git, installation de Flight, schéma cœur métier (users, categories, products, audit_log), `init_db.php`, connexion PDO, entité clients (repository, service, liste, pagination, détail, 404), middlewares d'authentification et de rôle, contrôle des droits, CSRF, messages flash, état « liste vide », README. Suite : catégories, produits, corbeille, audit, en-têtes de sécurité. |
+| Membre 2 | `.gitignore` et règles de travail, arborescence des dossiers, tableau des droits, tables clients/jetons/tentatives, schéma dessiné, `seed.sql`, formulaires clients (création, modification, suppression avec confirmation), inscription, connexion, déconnexion, limite de tentatives, maquettes, CSS, indicateur de chargement, vérification finale. Suite : vues produits, tableau de bord, profil, mot de passe oublié, accessibilité. |
 
 ---
 
