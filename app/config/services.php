@@ -89,6 +89,14 @@ if (Debugger::$showBar === true && php_sapi_name() !== 'cli') {
 // In development, use PdoQueryCapture to log queries; in production, use PdoWrapper for performance.
 // $pdoClass = Debugger::$showBar === true ? PdoQueryCapture::class : PdoWrapper::class;
 // $app->register('db', $pdoClass, [ $dsn, $config['database']['user'] ?? null, $config['database']['password'] ?? null ]);
+// Database setup
+if (isset($config['database']['file_path']) === true) {
+	$dsn = 'sqlite:' . $config['database']['file_path'];
+
+	// Use query capture only in development so SQL appears in Tracy.
+	$pdoClass = Debugger::$showBar === true ? PdoQueryCapture::class : PdoWrapper::class;
+	$app->register('db', $pdoClass, [ $dsn, null, null ]);
+}
 
 /**********************************************
  *         Third-Party Integrations           *
