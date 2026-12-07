@@ -21,6 +21,15 @@ $router->group('', function(Router $router) use ($app) {
 		echo '<h1>Hello world! Oh hey '.$name.'!</h1>';
 	});
 
+	$router->get('/db-test', function() use ($app) {
+		$version = $app->db()->query('SELECT sqlite_version()')->fetchColumn();
+		$app->json([
+			'success' => true,
+			'message' => 'Connexion SQLite réussie',
+			'sqlite_version' => $version,
+		], 200, true, 'utf-8', JSON_PRETTY_PRINT);
+	});
+
 	$router->group('/api', function() use ($router) {
 		$router->get('/users', [ ApiExampleController::class, 'getUsers' ]);
 		$router->get('/users/@id:[0-9]', [ ApiExampleController::class, 'getUser' ]);
