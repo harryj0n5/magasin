@@ -92,8 +92,6 @@ if (Debugger::$showBar === true && php_sapi_name() !== 'cli') {
 // Database setup
 if (isset($config['database']['file_path']) === true) {
 	$dsn = 'sqlite:' . $config['database']['file_path'];
-
-	// Use query capture only in development so SQL appears in Tracy.
 	$pdoClass = Debugger::$showBar === true ? PdoQueryCapture::class : PdoWrapper::class;
 	$app->register('db', $pdoClass, [ $dsn, null, null ]);
 }
