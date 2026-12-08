@@ -3,23 +3,32 @@ declare(strict_types=1);
 
 namespace app\controller;
 
+use app\repository\AuditRepository;
 use app\repository\CategoryRepository;
 use app\repository\ProductRepository;
 use app\service\ProductService;
+use app\utils\ForbiddenException;
 use app\utils\NotFoundException;
 use app\utils\Session;
 use app\utils\ValidationException;
 
-/** Produits : liste paginée, détail, création, modification, suppression (avec confirmation). */
+/**
+ * Produits : catalogue (utilisateur connecté), création, modification, suppression vers la corbeille.
+ * Un utilisateur gère ses produits ; un administrateur gère ceux de tous (droits vérifiés dans ProductService).
+ */
 class ProductController extends BaseController
 {
     private function service(): ProductService
     {
-        return new ProductService(new ProductRepository($this->db()), new CategoryRepository($this->db()));
+        $db = $this->db();
+        return new ProductService(new ProductRepository($db), new CategoryRepository($db), new AuditRepository($db));
     }
 
     public function index(): void
     {
+        if (!$this->requireUser()) {
+            return;
+        }
         $page = (int) ($this->app->request()->query['page'] ?? 1);
         $data = $this->service()->paginate($page);
         $this->render('products/index', ['title' => 'Produits'] + $data);
@@ -27,6 +36,9 @@ class ProductController extends BaseController
 
     public function show(string $id): void
     {
+        if (!$this->requireUser()) {
+            return;
+        }
         try {
             $product = $this->service()->get((int) $id);
         } catch (NotFoundException $e) {
@@ -52,7 +64,7 @@ class ProductController extends BaseController
         }
         $input = $this->input();
         try {
-            $id = $this->service()->create($input, (int) $user->id);
+            $id = $this->service()->create($input, $user);
         } catch (ValidationException $e) {
             $this->renderForm('Nouveau produit', '/produits', null, $e->errors(), $input);
             return;
@@ -63,13 +75,17 @@ class ProductController extends BaseController
 
     public function editForm(string $id): void
     {
-        if (!$this->requireUser()) {
+        $user = $this->requireUser();
+        if (!$user) {
             return;
         }
         try {
-            $product = $this->service()->get((int) $id);
+            $product = $this->service()->getEditable((int) $id, $user);
         } catch (NotFoundException $e) {
             $this->abort(404);
+            return;
+        } catch (ForbiddenException $e) {
+            $this->forbidden($e->getMessage());
             return;
         }
         // Valeurs de départ du formulaire = valeurs actuelles du produit.
@@ -82,14 +98,18 @@ class ProductController extends BaseController
 
     public function update(string $id): void
     {
-        if (!$this->requireUser() || !$this->checkCsrf()) {
+        $user = $this->requireUser();
+        if (!$user || !$this->checkCsrf()) {
             return;
         }
         $input = $this->input();
         try {
-            $this->service()->update((int) $id, $input);
+            $this->service()->update((int) $id, $input, $user);
         } catch (NotFoundException $e) {
             $this->abort(404);
+            return;
+        } catch (ForbiddenException $e) {
+            $this->forbidden($e->getMessage());
             return;
         } catch (ValidationException $e) {
             $this->renderForm('Modifier le produit', '/produits/' . (int) $id . '/modifier', (int) $id, $e->errors(), $input);
@@ -102,13 +122,17 @@ class ProductController extends BaseController
     /** Page de confirmation (GET : n'efface rien, elle affiche seulement un formulaire POST). */
     public function deleteConfirm(string $id): void
     {
-        if (!$this->requireUser()) {
+        $user = $this->requireUser();
+        if (!$user) {
             return;
         }
         try {
-            $product = $this->service()->get((int) $id);
+            $product = $this->service()->getEditable((int) $id, $user);
         } catch (NotFoundException $e) {
             $this->abort(404);
+            return;
+        } catch (ForbiddenException $e) {
+            $this->forbidden($e->getMessage());
             return;
         }
         $this->render('products/delete', ['title' => 'Supprimer le produit', 'product' => $product]);
@@ -116,16 +140,20 @@ class ProductController extends BaseController
 
     public function delete(string $id): void
     {
-        if (!$this->requireUser() || !$this->checkCsrf()) {
+        $user = $this->requireUser();
+        if (!$user || !$this->checkCsrf()) {
             return;
         }
         try {
-            $this->service()->delete((int) $id);
+            $this->service()->delete((int) $id, $user);
         } catch (NotFoundException $e) {
             $this->abort(404);
             return;
+        } catch (ForbiddenException $e) {
+            $this->forbidden($e->getMessage());
+            return;
         }
-        Session::flash('success', 'Produit supprimé.');
+        Session::flash('success', 'Produit déplacé dans la corbeille.');
         $this->app->redirect('/produits');
     }
 

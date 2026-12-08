@@ -55,6 +55,29 @@ abstract class BaseController
         return $user;
     }
 
+    /** Réservé aux administrateurs : visiteur -> /login, utilisateur simple -> 403. Renvoie null si l'accès est refusé. */
+    protected function requireAdmin(): ?User
+    {
+        $user = $this->requireUser();
+        if ($user === null) {
+            return null;
+        }
+        if (!$user->isAdmin()) {
+            $this->forbidden();
+            return null;
+        }
+        return $user;
+    }
+
+    /** Page « accès refusé » (utilisateur connecté mais sans le droit nécessaire). */
+    protected function forbidden(?string $message = null): void
+    {
+        $this->render('errors/403', [
+            'title'   => 'Accès refusé',
+            'message' => $message ?? "Vous n'avez pas les droits nécessaires pour accéder à cette page.",
+        ], 403);
+    }
+
     /** Affiche une vue dans le layout commun. $data['title'] devient le titre de la page. */
     protected function render(string $view, array $data = [], int $status = 200): void
     {
@@ -72,6 +95,16 @@ abstract class BaseController
     protected function abort(int $status): void
     {
         $this->render('errors/' . $status, ['title' => 'Erreur ' . $status], $status);
+    }
+
+    /** Pour les pages réservées aux visiteurs (connexion, inscription) : un utilisateur déjà connecté va au tableau de bord. */
+    protected function redirectIfLoggedIn(): bool
+    {
+        if ($this->currentUser() !== null) {
+            $this->app->redirect('/dashboard');
+            return true;
+        }
+        return false;
     }
 
     /** Vérifie le jeton CSRF d'un formulaire POST ; sinon affiche 403 et renvoie false. */

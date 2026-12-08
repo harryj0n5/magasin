@@ -50,6 +50,19 @@ class User
         return strtolower(trim($email));
     }
 
+    /** Politique minimale : 8 caractères, au moins 1 lettre et 1 chiffre. */
+    public static function passwordIsValid(string $password): bool
+    {
+        return strlen($password) >= self::PASSWORD_MIN
+            && preg_match('/[A-Za-z]/', $password) === 1
+            && preg_match('/[0-9]/', $password) === 1;
+    }
+
+    public function roleLabel(): string
+    {
+        return $this->isAdmin() ? 'Administrateur' : 'Utilisateur';
+    }
+
     public function isAdmin(): bool
     {
         return $this->role === self::ROLE_ADMIN;

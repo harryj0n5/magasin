@@ -1,9 +1,13 @@
 <?php
 
 use app\controller\AuthController;
+use app\controller\CategoryController;
+use app\controller\DashboardController;
 use app\controller\ErrorController;
 use app\controller\HomeController;
 use app\controller\ProductController;
+use app\controller\ProfileController;
+use app\controller\TrashController;
 use app\middlewares\SecurityHeadersMiddleware;
 use flight\Engine;
 use flight\net\Router;
@@ -34,6 +38,12 @@ $router->group('', function (Router $router) {
 	$router->post('/login', [ AuthController::class, 'login' ]);
 	$router->post('/logout', [ AuthController::class, 'logout' ]);
 
+	// Tableau de bord et profil (utilisateur connecté)
+	$router->get('/dashboard', [ DashboardController::class, 'index' ]);
+	$router->get('/profil', [ ProfileController::class, 'show' ]);
+	$router->post('/profil', [ ProfileController::class, 'update' ]);
+	$router->post('/profil/mot-de-passe', [ ProfileController::class, 'changePassword' ]);
+
 	// Produits (l'identifiant doit être un nombre, sinon c'est une 404)
 	$router->get('/produits', [ ProductController::class, 'index' ]);
 	$router->get('/produits/nouveau', [ ProductController::class, 'createForm' ]);
@@ -43,5 +53,20 @@ $router->group('', function (Router $router) {
 	$router->post('/produits/@id:[0-9]+/modifier', [ ProductController::class, 'update' ]);
 	$router->get('/produits/@id:[0-9]+/supprimer', [ ProductController::class, 'deleteConfirm' ]);
 	$router->post('/produits/@id:[0-9]+/supprimer', [ ProductController::class, 'delete' ]);
+
+	// Corbeille : celle de l'utilisateur (admin : celle de tous). La purge est réservée à l'admin.
+	$router->get('/corbeille', [ TrashController::class, 'index' ]);
+	$router->post('/corbeille/@id:[0-9]+/restaurer', [ TrashController::class, 'restore' ]);
+	$router->get('/corbeille/@id:[0-9]+/purger', [ TrashController::class, 'purgeConfirm' ]);
+	$router->post('/corbeille/@id:[0-9]+/purger', [ TrashController::class, 'purge' ]);
+
+	// Catégories : administrateur uniquement
+	$router->get('/categories', [ CategoryController::class, 'index' ]);
+	$router->get('/categories/nouveau', [ CategoryController::class, 'createForm' ]);
+	$router->post('/categories', [ CategoryController::class, 'create' ]);
+	$router->get('/categories/@id:[0-9]+/modifier', [ CategoryController::class, 'editForm' ]);
+	$router->post('/categories/@id:[0-9]+/modifier', [ CategoryController::class, 'update' ]);
+	$router->get('/categories/@id:[0-9]+/supprimer', [ CategoryController::class, 'deleteConfirm' ]);
+	$router->post('/categories/@id:[0-9]+/supprimer', [ CategoryController::class, 'delete' ]);
 
 }, [ SecurityHeadersMiddleware::class ]);

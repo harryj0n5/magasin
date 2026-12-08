@@ -85,4 +85,82 @@ class ProductRepository
         );
         $stmt->execute([$id]);
     }
+
+    /** Un produit, supprimé ou non (pour la corbeille : restauration, purge). */
+    public function findAny(int $id): ?Product
+    {
+        $stmt = $this->db->prepare(self::SELECT . ' WHERE p.id = ?');
+        $stmt->execute([$id]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+        return $row ? Product::fromRow($row) : null;
+    }
+
+    /** Nombre de produits dans la corbeille ($ownerId null = corbeille de tous). */
+    public function countTrash(?int $ownerId): int
+    {
+        $stmt = $this->db->prepare('SELECT COUNT(*) FROM products WHERE deleted_at IS NOT NULL AND (:o IS NULL OR owner_id = :o)');
+        $stmt->bindValue(':o', $ownerId, $ownerId === null ? PDO::PARAM_NULL : PDO::PARAM_INT);
+        $stmt->execute();
+        return (int) $stmt->fetchColumn();
+    }
+
+    /** Une page de la corbeille, du plus récemment supprimé au plus ancien. @return Product[] */
+    public function findTrashPage(?int $ownerId, int $limit, int $offset): array
+    {
+        $stmt = $this->db->prepare(
+            self::SELECT . ' WHERE p.deleted_at IS NOT NULL AND (:o IS NULL OR p.owner_id = :o)
+             ORDER BY p.deleted_at DESC, p.id DESC LIMIT :limit OFFSET :offset'
+        );
+        $stmt->bindValue(':o', $ownerId, $ownerId === null ? PDO::PARAM_NULL : PDO::PARAM_INT);
+        $stmt->bindValue(':limit', $limit, PDO::PARAM_INT);
+        $stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
+        $stmt->execute();
+        return array_map([Product::class, 'fromRow'], $stmt->fetchAll(PDO::FETCH_ASSOC));
+    }
+
+    public function restore(int $id): void
+    {
+        $stmt = $this->db->prepare("UPDATE products SET deleted_at = NULL, updated_at = datetime('now') WHERE id = ? AND deleted_at IS NOT NULL");
+        $stmt->execute([$id]);
+    }
+
+    /** Suppression définitive : uniquement pour un produit déjà dans la corbeille. */
+    public function purge(int $id): void
+    {
+        $stmt = $this->db->prepare('DELETE FROM products WHERE id = ? AND deleted_at IS NOT NULL');
+        $stmt->execute([$id]);
+    }
+
+    /**
+     * Chiffres du tableau de bord ($ownerId null = tous les produits).
+     * @return array{active:int,low:int,out:int,trash:int}
+     */
+    public function stats(?int $ownerId): array
+    {
+        $stmt = $this->db->prepare(
+            'SELECT
+                COALESCE(SUM(CASE WHEN deleted_at IS NULL THEN 1 ELSE 0 END), 0) AS active,
+                COALESCE(SUM(CASE WHEN deleted_at IS NULL AND stock > 0 AND stock <= min_stock THEN 1 ELSE 0 END), 0) AS low,
+                COALESCE(SUM(CASE WHEN deleted_at IS NULL AND stock <= 0 THEN 1 ELSE 0 END), 0) AS out,
+                COALESCE(SUM(CASE WHEN deleted_at IS NOT NULL THEN 1 ELSE 0 END), 0) AS trash
+             FROM products WHERE (:o IS NULL OR owner_id = :o)'
+        );
+        $stmt->bindValue(':o', $ownerId, $ownerId === null ? PDO::PARAM_NULL : PDO::PARAM_INT);
+        $stmt->execute();
+        $r = $stmt->fetch(PDO::FETCH_ASSOC);
+        return ['active' => (int) $r['active'], 'low' => (int) $r['low'], 'out' => (int) $r['out'], 'trash' => (int) $r['trash']];
+    }
+
+    /** Produits actifs en rupture ou en stock faible, les plus urgents d'abord. @return Product[] */
+    public function findAlerts(?int $ownerId, int $limit): array
+    {
+        $stmt = $this->db->prepare(
+            self::SELECT . ' WHERE p.deleted_at IS NULL AND p.stock <= p.min_stock AND (:o IS NULL OR p.owner_id = :o)
+             ORDER BY p.stock ASC, p.name ASC LIMIT :limit'
+        );
+        $stmt->bindValue(':o', $ownerId, $ownerId === null ? PDO::PARAM_NULL : PDO::PARAM_INT);
+        $stmt->bindValue(':limit', $limit, PDO::PARAM_INT);
+        $stmt->execute();
+        return array_map([Product::class, 'fromRow'], $stmt->fetchAll(PDO::FETCH_ASSOC));
+    }
 }

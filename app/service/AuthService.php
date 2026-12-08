@@ -49,7 +49,7 @@ class AuthService
         }
 
         // Politique minimale : 8 caractères, au moins 1 lettre et 1 chiffre.
-        if (strlen($password) < User::PASSWORD_MIN || !preg_match('/[A-Za-z]/', $password) || !preg_match('/[0-9]/', $password)) {
+        if (!User::passwordIsValid($password)) {
             $errors['password'] = 'Le mot de passe doit contenir au moins ' . User::PASSWORD_MIN . ' caractères, dont une lettre et un chiffre.';
         } elseif ($password !== $confirm) {
             $errors['password_confirm'] = 'Les deux mots de passe ne correspondent pas.';

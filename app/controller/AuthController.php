@@ -19,6 +19,9 @@ class AuthController extends BaseController
 
     public function registerForm(): void
     {
+        if ($this->redirectIfLoggedIn()) {
+            return;
+        }
         $this->render('auth/register', ['title' => 'Inscription', 'errors' => [], 'old' => []]);
     }
 
@@ -42,6 +45,9 @@ class AuthController extends BaseController
 
     public function loginForm(): void
     {
+        if ($this->redirectIfLoggedIn()) {
+            return;
+        }
         $this->render('auth/login', ['title' => 'Connexion', 'errors' => [], 'old' => []]);
     }
 
@@ -61,7 +67,7 @@ class AuthController extends BaseController
         Session::regenerate();               // nouvel identifiant de session après connexion
         $_SESSION['user_id'] = $user->id;    // seul l'identifiant est gardé en session
         Session::flash('success', 'Bienvenue, ' . $user->name . ' !');
-        $this->app->redirect('/produits');
+        $this->app->redirect('/dashboard');
     }
 
     /** Déconnexion : uniquement en POST (un simple lien GET ne doit pas pouvoir déconnecter). */

@@ -12,9 +12,14 @@
 <header class="topbar">
     <a class="brand" href="/">Tsenako</a>
     <nav aria-label="Navigation principale">
-        <a href="/produits">Produits</a>
         <?php if ($currentUser) { ?>
-            <span class="who"><?= e($currentUser->name) ?></span>
+            <a href="/dashboard">Tableau de bord</a>
+            <a href="/produits">Produits</a>
+            <a href="/corbeille">Corbeille</a>
+            <?php if ($currentUser->isAdmin()) { ?>
+                <a href="/categories">Catégories</a>
+            <?php } ?>
+            <a href="/profil"><?= e($currentUser->name) ?> <small>(<?= e($currentUser->roleLabel()) ?>)</small></a>
             <!-- Déconnexion en POST avec jeton CSRF -->
             <form method="post" action="/logout" class="inline">
                 <?= \app\utils\Csrf::field() ?>

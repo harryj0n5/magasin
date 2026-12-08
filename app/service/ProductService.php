@@ -3,24 +3,36 @@ declare(strict_types=1);
 
 namespace app\service;
 
+use app\model\AuditEntry;
 use app\model\Product;
+use app\model\User;
+use app\repository\AuditRepository;
 use app\repository\CategoryRepository;
 use app\repository\ProductRepository;
+use app\utils\ForbiddenException;
 use app\utils\NotFoundException;
 use app\utils\ValidationException;
 
-/** Règles métier des produits : lecture paginée, validation, création, modification, suppression. */
+/**
+ * Règles métier des produits : lecture paginée, validation, création, modification,
+ * suppression (corbeille), restauration et purge, avec contrôle des droits par rôle.
+ *
+ *  - utilisateur : crée, modifie, supprime et restaure SES produits ; voit SA corbeille ;
+ *  - administrateur : idem pour TOUS les produits, voit la corbeille de tous et purge définitivement.
+ */
 class ProductService
 {
     public const PER_PAGE = 10;
 
     private ProductRepository $products;
     private CategoryRepository $categories;
+    private AuditRepository $audit;
 
-    public function __construct(ProductRepository $products, CategoryRepository $categories)
+    public function __construct(ProductRepository $products, CategoryRepository $categories, AuditRepository $audit)
     {
         $this->products = $products;
         $this->categories = $categories;
+        $this->audit = $audit;
     }
 
     /** Page courante de la liste + infos de pagination. */
@@ -48,28 +60,91 @@ class ProductService
         return $product;
     }
 
+    /** Un produit actif que cet utilisateur a le droit de modifier (propriétaire ou admin), sinon 404 / 403. */
+    public function getEditable(int $id, User $user): Product
+    {
+        $product = $this->get($id);
+        if (!$product->isEditableBy($user)) {
+            throw new ForbiddenException('Ce produit appartient à un autre utilisateur.');
+        }
+        return $product;
+    }
+
     public function categories(): array
     {
         return $this->categories->all();
     }
 
-    public function create(array $input, int $ownerId): int
+    public function create(array $input, User $user): int
     {
         $this->validate($input, null);
-        return $this->products->create(Product::fromInput($input), $ownerId);
+        $id = $this->products->create(Product::fromInput($input), (int) $user->id);
+        $this->audit->add(AuditEntry::make($user->id, AuditEntry::ACTION_CREATE, AuditEntry::ENTITY_PRODUCT, $id));
+        return $id;
     }
 
-    public function update(int $id, array $input): void
+    public function update(int $id, array $input, User $user): void
     {
-        $this->get($id);                 // 404 si le produit n'existe pas
+        $this->getEditable($id, $user);   // 404 si absent, 403 si ce n'est pas le sien (sauf admin)
         $this->validate($input, $id);
         $this->products->update($id, Product::fromInput($input));
+        $this->audit->add(AuditEntry::make($user->id, AuditEntry::ACTION_UPDATE, AuditEntry::ENTITY_PRODUCT, $id));
     }
 
-    public function delete(int $id): void
+    /** Suppression logique : le produit part dans la corbeille de son propriétaire. */
+    public function delete(int $id, User $user): void
     {
-        $this->get($id);                 // 404 si le produit n'existe pas
+        $product = $this->getEditable($id, $user);
         $this->products->softDelete($id);
+        $this->audit->add(AuditEntry::make($user->id, AuditEntry::ACTION_DELETE, AuditEntry::ENTITY_PRODUCT, $id, $product->name));
+    }
+
+    /** Page de la corbeille : celle de l'utilisateur, ou celle de tous pour un admin. */
+    public function trash(User $user, int $page): array
+    {
+        $ownerId = $user->isAdmin() ? null : (int) $user->id;
+        $total = $this->products->countTrash($ownerId);
+        $pages = max(1, (int) ceil($total / self::PER_PAGE));
+        $page = min(max(1, $page), $pages);
+
+        return [
+            'items' => $this->products->findTrashPage($ownerId, self::PER_PAGE, ($page - 1) * self::PER_PAGE),
+            'total' => $total,
+            'page'  => $page,
+            'pages' => $pages,
+        ];
+    }
+
+    /** Un produit de la corbeille (404 s'il n'existe pas ou n'est pas supprimé). */
+    public function getTrashed(int $id): Product
+    {
+        $product = $this->products->findAny($id);
+        if ($product === null || !$product->isDeleted()) {
+            throw new NotFoundException('Produit introuvable dans la corbeille.');
+        }
+        return $product;
+    }
+
+    /** Remet un produit supprimé dans le catalogue (propriétaire ou admin). */
+    public function restore(int $id, User $user): void
+    {
+        $product = $this->getTrashed($id);
+        if (!$product->isEditableBy($user)) {
+            throw new ForbiddenException('Ce produit appartient à un autre utilisateur.');
+        }
+        $this->products->restore($id);
+        $this->audit->add(AuditEntry::make($user->id, AuditEntry::ACTION_RESTORE, AuditEntry::ENTITY_PRODUCT, $id, $product->name));
+    }
+
+    /** Suppression définitive, réservée aux administrateurs. */
+    public function purge(int $id, User $user): void
+    {
+        if (!$user->isAdmin()) {
+            throw new ForbiddenException('Seul un administrateur peut supprimer définitivement.');
+        }
+        $product = $this->getTrashed($id);
+        $this->products->purge($id);
+        $this->audit->add(AuditEntry::make($user->id, AuditEntry::ACTION_PURGE, AuditEntry::ENTITY_PRODUCT, $id, $product->name . ' (' . $product->sku . ')'));
     }
 
     /** Valide les données du formulaire (valeurs brutes). Lance ValidationException avec les erreurs par champ. */

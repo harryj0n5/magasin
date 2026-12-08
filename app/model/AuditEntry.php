@@ -20,6 +20,7 @@ class AuditEntry
     ];
 
     public const ENTITY_PRODUCT = 'product';
+    public const ENTITY_CATEGORY = 'category';
 
     public ?int $id = null;
     public ?int $userId = null;

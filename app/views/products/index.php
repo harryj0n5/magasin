@@ -1,20 +1,15 @@
 <h1>Produits</h1>
 
 <p>
-    <?php if ($currentUser) { ?>
-        <a class="btn" href="/produits/nouveau">Nouveau produit</a>
-    <?php } ?>
+    <a class="btn" href="/produits/nouveau">Nouveau produit</a>
+    <a class="btn btn-secondary" href="/corbeille">Corbeille</a>
 </p>
 
 <?php if (!$items) { ?>
     <!-- État « liste vide » -->
     <div class="empty">
         <p>Aucun produit pour le moment.</p>
-        <?php if ($currentUser) { ?>
-            <a class="btn" href="/produits/nouveau">Ajouter le premier produit</a>
-        <?php } else { ?>
-            <a class="btn" href="/login">Se connecter pour ajouter un produit</a>
-        <?php } ?>
+        <a class="btn" href="/produits/nouveau">Ajouter le premier produit</a>
     </div>
 <?php } else { ?>
     <div class="table-wrap">
@@ -28,7 +23,8 @@
                     <th scope="col" class="num">Prix</th>
                     <th scope="col" class="num">Stock</th>
                     <th scope="col">Statut</th>
-                    <?php if ($currentUser) { ?><th scope="col">Actions</th><?php } ?>
+                    <th scope="col">Propriétaire</th>
+                    <th scope="col">Actions</th>
                 </tr>
             </thead>
             <tbody>
@@ -40,12 +36,16 @@
                         <td class="num"><?= e(money($product->price)) ?></td>
                         <td class="num"><?= e($product->stock) ?></td>
                         <td><?php include __DIR__ . '/_badge.php'; ?></td>
-                        <?php if ($currentUser) { ?>
-                            <td>
+                        <td><?= e($product->ownerName) ?></td>
+                        <td>
+                            <!-- Modifier / supprimer : propriétaire ou administrateur seulement -->
+                            <?php if ($product->isEditableBy($currentUser)) { ?>
                                 <a href="/produits/<?= e($product->id) ?>/modifier">Modifier</a>
                                 <a href="/produits/<?= e($product->id) ?>/supprimer">Supprimer</a>
-                            </td>
-                        <?php } ?>
+                            <?php } else { ?>
+                                <span aria-label="Aucune action disponible">—</span>
+                            <?php } ?>
+                        </td>
                     </tr>
                 <?php } ?>
             </tbody>

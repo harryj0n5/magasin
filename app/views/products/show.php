@@ -13,7 +13,7 @@
 
 <p>
     <a class="btn btn-secondary" href="/produits">Retour à la liste</a>
-    <?php if ($currentUser) { ?>
+    <?php if ($product->isEditableBy($currentUser)) { ?>
         <a class="btn" href="/produits/<?= e($product->id) ?>/modifier">Modifier</a>
         <a class="btn btn-danger" href="/produits/<?= e($product->id) ?>/supprimer">Supprimer</a>
     <?php } ?>
