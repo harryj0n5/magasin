@@ -1,9 +1,13 @@
-<h1>Produits</h1>
-
-<p>
-    <a class="btn" href="/produits/nouveau">Nouveau produit</a>
-    <a class="btn btn-secondary" href="/corbeille">Corbeille</a>
-</p>
+<div class="page-head">
+    <div>
+        <h1>Produits</h1>
+        <p class="lede"><?= e($total) ?> produit(s) dans le catalogue</p>
+    </div>
+    <p class="actions">
+        <a class="btn" href="/produits/nouveau">Nouveau produit</a>
+        <a class="btn btn-secondary" href="/corbeille">Corbeille</a>
+    </p>
+</div>
 
 <?php if (!$items) { ?>
     <!-- État « liste vide » -->
@@ -29,9 +33,9 @@
             </thead>
             <tbody>
                 <?php foreach ($items as $product) { ?>
-                    <tr>
+                    <tr class="row-<?= e($product->stockStatus()) ?>">
                         <th scope="row"><a href="/produits/<?= e($product->id) ?>"><?= e($product->name) ?></a></th>
-                        <td><?= e($product->sku) ?></td>
+                        <td class="sku"><?= e($product->sku) ?></td>
                         <td><?= e($product->categoryName) ?></td>
                         <td class="num"><?= e(money($product->price)) ?></td>
                         <td class="num"><?= e($product->stock) ?></td>

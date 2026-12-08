@@ -1,7 +1,11 @@
 <?php /** @var \app\model\Category[] $categories */ ?>
-<h1>Catégories</h1>
-
-<p><a class="btn" href="/categories/nouveau">Nouvelle catégorie</a></p>
+<div class="page-head">
+    <div>
+        <h1>Catégories</h1>
+        <p class="lede">Classez les produits du catalogue.</p>
+    </div>
+    <p class="actions"><a class="btn" href="/categories/nouveau">Nouvelle catégorie</a></p>
+</div>
 
 <?php if (!$categories) { ?>
     <div class="empty">

@@ -1,5 +1,6 @@
+<div class="auth">
 <h1>Connexion</h1>
-<form method="post" action="/login" novalidate>
+<form class="form-panel" method="post" action="/login" novalidate>
     <?= \app\utils\Csrf::field() ?>
 
     <?php if (isset($errors['form'])) { ?><p class="flash flash-error" role="alert"><?= e($errors['form']) ?></p><?php } ?>
@@ -19,3 +20,4 @@
     <button type="submit" class="btn">Se connecter</button>
 </form>
 <p>Pas encore de compte ? <a href="/register">S'inscrire</a></p>
+</div>

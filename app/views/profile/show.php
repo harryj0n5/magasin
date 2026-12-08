@@ -11,14 +11,14 @@ $notifications = $old ? !empty($old['notifications']) : $currentUser->notificati
 ?>
 <h1>Mon profil</h1>
 
-<dl class="details">
+<dl class="details panel">
     <dt>E-mail</dt><dd><?= e($currentUser->email) ?></dd>
     <dt>Rôle</dt><dd><?= e($currentUser->roleLabel()) ?></dd>
     <dt>Membre depuis</dt><dd><?= e($currentUser->createdAt) ?></dd>
 </dl>
 
 <h2>Mes informations</h2>
-<form method="post" action="/profil" novalidate>
+<form class="form-panel" method="post" action="/profil" novalidate>
     <?= \app\utils\Csrf::field() ?>
 
     <div class="field">
@@ -47,7 +47,7 @@ $notifications = $old ? !empty($old['notifications']) : $currentUser->notificati
 </form>
 
 <h2>Changer mon mot de passe</h2>
-<form method="post" action="/profil/mot-de-passe" novalidate>
+<form class="form-panel" method="post" action="/profil/mot-de-passe" novalidate>
     <?= \app\utils\Csrf::field() ?>
 
     <div class="field">

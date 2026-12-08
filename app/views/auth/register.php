@@ -1,5 +1,6 @@
+<div class="auth">
 <h1>Inscription</h1>
-<form method="post" action="/register" novalidate>
+<form class="form-panel" method="post" action="/register" novalidate>
     <?= \app\utils\Csrf::field() ?>
 
     <div class="field">
@@ -30,3 +31,4 @@
     <button type="submit" class="btn">Créer mon compte</button>
 </form>
 <p>Déjà inscrit ? <a href="/login">Se connecter</a></p>
+</div>

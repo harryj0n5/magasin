@@ -1,5 +1,6 @@
 <?php /** @var \app\model\Category $category @var array $errors */ ?>
 <h1>Supprimer la catégorie</h1>
+<div class="panel confirm">
 
 <?php if (isset($errors['form'])) { ?><p class="flash flash-error" role="alert"><?= e($errors['form']) ?></p><?php } ?>
 
@@ -14,3 +15,4 @@
     <p>La catégorie <strong><?= e($category->name) ?></strong> contient encore <?= e($category->productCount) ?> produit(s) (corbeille comprise) : elle ne peut pas être supprimée.</p>
     <p><a class="btn btn-secondary" href="/categories">Retour aux catégories</a></p>
 <?php } ?>
+</div>

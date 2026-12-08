@@ -9,7 +9,7 @@
 ?>
 <h1><?= e($title) ?></h1>
 
-<form method="post" action="<?= e($action) ?>" novalidate>
+<form class="form-panel" method="post" action="<?= e($action) ?>" novalidate>
     <?= \app\utils\Csrf::field() ?>
 
     <div class="field">
@@ -44,6 +44,7 @@
         <?php if (isset($errors['description'])) { ?><p class="error"><?= e($errors['description']) ?></p><?php } ?>
     </div>
 
+    <div class="field-row">
     <div class="field">
         <label for="price">Prix (Ariary)</label>
         <input id="price" name="price" type="text" inputmode="numeric" value="<?= e($old['price'] ?? '') ?>" required>
@@ -60,6 +61,7 @@
         <label for="min_stock">Seuil d'alerte</label>
         <input id="min_stock" name="min_stock" type="text" inputmode="numeric" value="<?= e($old['min_stock'] ?? '') ?>" required>
         <?php if (isset($errors['min_stock'])) { ?><p class="error"><?= e($errors['min_stock']) ?></p><?php } ?>
+    </div>
     </div>
 
     <button type="submit" class="btn">Enregistrer</button>

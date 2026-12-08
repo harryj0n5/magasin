@@ -7,7 +7,7 @@
 ?>
 <h1><?= e($title) ?></h1>
 
-<form method="post" action="<?= e($action) ?>" novalidate>
+<form class="form-panel" method="post" action="<?= e($action) ?>" novalidate>
     <?= \app\utils\Csrf::field() ?>
 
     <div class="field">

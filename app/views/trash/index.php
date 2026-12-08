@@ -5,12 +5,16 @@
  */
 $isAdmin = $currentUser->isAdmin();
 ?>
-<h1><?= $isAdmin ? 'Corbeille (tous les utilisateurs)' : 'Ma corbeille' ?></h1>
-<p><small>
+<div class="page-head">
+<div>
+<h1><?= $isAdmin ? 'Corbeille de tous les utilisateurs' : 'Ma corbeille' ?></h1>
+<p class="lede">
     <?= $isAdmin
-        ? 'Vous pouvez restaurer un produit ou le supprimer définitivement.'
-        : 'Vous pouvez restaurer vos produits supprimés. Seul un administrateur peut les supprimer définitivement.' ?>
-</small></p>
+        ? 'Restaurez un produit ou supprimez-le définitivement.'
+        : 'Restaurez vos produits supprimés. Seul un administrateur peut les supprimer définitivement.' ?>
+</p>
+</div>
+</div>
 
 <?php if (!$items) { ?>
     <div class="empty">
@@ -35,7 +39,7 @@ $isAdmin = $currentUser->isAdmin();
                 <?php foreach ($items as $product) { ?>
                     <tr>
                         <th scope="row"><?= e($product->name) ?></th>
-                        <td><?= e($product->sku) ?></td>
+                        <td class="sku"><?= e($product->sku) ?></td>
                         <td><?= e($product->categoryName) ?></td>
                         <?php if ($isAdmin) { ?><td><?= e($product->ownerName) ?></td><?php } ?>
                         <td><?= e($product->deletedAt) ?></td>

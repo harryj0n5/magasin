@@ -1,6 +1,6 @@
 <h1><?= e($product->name) ?></h1>
 
-<dl class="details">
+<dl class="details panel">
     <dt>SKU</dt><dd><?= e($product->sku) ?></dd>
     <dt>Catégorie</dt><dd><?= e($product->categoryName) ?></dd>
     <dt>Description</dt><dd><?= $product->description !== null ? nl2br(e($product->description)) : '—' ?></dd>
@@ -11,7 +11,7 @@
     <dt>Modifié le</dt><dd><?= e($product->updatedAt) ?></dd>
 </dl>
 
-<p>
+<p class="actions">
     <a class="btn btn-secondary" href="/produits">Retour à la liste</a>
     <?php if ($product->isEditableBy($currentUser)) { ?>
         <a class="btn" href="/produits/<?= e($product->id) ?>/modifier">Modifier</a>
