@@ -31,7 +31,7 @@ class TrashController extends BaseController
             return;
         }
         $page = (int) ($this->app->request()->query['page'] ?? 1);
-        $this->render('trash/index', ['title' => 'Corbeille'] + $this->service()->trash($user, $page));
+        $this->render('trash/index', ['title' => 'Corbeille', 'breadcrumbs' => [['Produits', '/produits'], ['Corbeille', null]]] + $this->service()->trash($user, $page));
     }
 
     public function restore(string $id): void
@@ -65,7 +65,7 @@ class TrashController extends BaseController
             $this->abort(404);
             return;
         }
-        $this->render('trash/purge', ['title' => 'Supprimer définitivement', 'product' => $product]);
+        $this->render('trash/purge', ['title' => 'Supprimer définitivement', 'product' => $product, 'breadcrumbs' => [['Produits', '/produits'], ['Corbeille', '/corbeille'], ['Supprimer définitivement', null]]]);
     }
 
     public function purge(string $id): void

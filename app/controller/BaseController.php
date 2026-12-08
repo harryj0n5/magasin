@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace app\controller;
 
 use app\model\User;
+use app\repository\ProductRepository;
 use app\repository\UserRepository;
 use app\utils\Csrf;
 use app\utils\Session;
@@ -84,11 +85,28 @@ abstract class BaseController
         $this->app->response()->status($status);
         $data['currentUser'] = $this->currentUser();   // disponible dans toutes les vues
         $this->app->render($view, $data, 'content');
+        $user = $this->currentUser();
         $this->app->render('layout', [
             'title'       => $data['title'] ?? 'Tsenako',
-            'currentUser' => $this->currentUser(),
+            'currentUser' => $user,
             'flashes'     => Session::pullFlash(),
+            'breadcrumbs' => $data['breadcrumbs'] ?? [],
+            'nonce'       => (string) $this->app->get('csp_nonce'),
+            'alertCount'  => $this->alertCountFor($user),
         ]);
+    }
+
+    /**
+     * Notification de stock : nombre de produits en rupture ou en stock faible,
+     * uniquement si l'utilisateur a activé les notifications dans son profil.
+     * L'administrateur voit tous les produits, l'utilisateur les siens.
+     */
+    private function alertCountFor(?User $user): int
+    {
+        if ($user === null || !$user->notificationsEnabled) {
+            return 0;
+        }
+        return (new ProductRepository($this->db()))->countAlerts($user->isAdmin() ? null : (int) $user->id);
     }
 
     /** Affiche une page d'erreur (404, 403). */
@@ -97,7 +115,7 @@ abstract class BaseController
         $this->render('errors/' . $status, ['title' => 'Erreur ' . $status], $status);
     }
 
-    /** Pour les pages réservées aux visiteurs (connexion, inscription) : un utilisateur déjà connecté va au tableau de bord. */
+    /** Pour les pages réservées aux visiteurs (connexion, inscription) : un utilisateur déjà connecté va à la liste des produits. */
     protected function redirectIfLoggedIn(): bool
     {
         if ($this->currentUser() !== null) {

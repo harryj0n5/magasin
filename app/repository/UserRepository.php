@@ -57,4 +57,10 @@ class UserRepository
         $stmt = $this->db->prepare("UPDATE users SET password_hash = ?, updated_at = datetime('now') WHERE id = ?");
         $stmt->execute([$hash, $id]);
     }
+
+    public function markEmailVerified(int $id): void
+    {
+        $stmt = $this->db->prepare("UPDATE users SET email_verified_at = datetime('now'), updated_at = datetime('now') WHERE id = ? AND email_verified_at IS NULL");
+        $stmt->execute([$id]);
+    }
 }

@@ -65,6 +65,7 @@ class ProfileController extends BaseController
             'errors'         => $errors,
             'old'            => $old,
             'passwordErrors' => $passwordErrors,
+            'breadcrumbs'    => [['Mon profil', null]],
         ], ($errors || $passwordErrors) ? 422 : 200);
     }
 }

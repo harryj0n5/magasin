@@ -5,6 +5,7 @@ namespace app\service;
 
 use app\model\AuditEntry;
 use app\model\Product;
+use app\model\ProductFilter;
 use app\model\User;
 use app\repository\AuditRepository;
 use app\repository\CategoryRepository;
@@ -35,19 +36,32 @@ class ProductService
         $this->audit = $audit;
     }
 
-    /** Page courante de la liste + infos de pagination. */
-    public function paginate(int $page): array
+    /**
+     * Liste : recherche, filtres, tri et pagination sur l'ensemble des produits actifs.
+     * Une page hors limites est ramenée dans [1, dernière page].
+     */
+    public function search(ProductFilter $filter, User $user): array
     {
-        $total = $this->products->countActive();
-        $pages = max(1, (int) ceil($total / self::PER_PAGE));
-        $page = min(max(1, $page), $pages);   // une page hors limites est ramenée dans [1, dernière page]
+        if ($filter->mine) {
+            $filter->ownerId = (int) $user->id;
+        }
+        $total = $this->products->countFiltered($filter);
+        $filter->page = min($filter->page, $filter->totalPages($total));
 
         return [
-            'items' => $this->products->findPage(self::PER_PAGE, ($page - 1) * self::PER_PAGE),
-            'total' => $total,
-            'page'  => $page,
-            'pages' => $pages,
+            'items'      => $this->products->findFiltered($filter),
+            'total'      => $total,
+            'page'       => $filter->page,
+            'pages'      => $filter->totalPages($total),
+            'filter'     => $filter,
+            'categories' => $this->categories->all(),
         ];
+    }
+
+    /** Historique d'un produit (création, modifications, suppression, restauration). @return \app\model\AuditEntry[] */
+    public function history(int $id): array
+    {
+        return $this->audit->forEntity(AuditEntry::ENTITY_PRODUCT, $id);
     }
 
     /** Un produit actif, sinon NotFoundException (page 404). */

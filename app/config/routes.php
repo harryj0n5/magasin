@@ -38,6 +38,15 @@ $router->group('', function (Router $router) {
 	$router->post('/login', [ AuthController::class, 'login' ]);
 	$router->post('/logout', [ AuthController::class, 'logout' ]);
 
+	// Mot de passe oublié et vérification de l'e-mail (les jetons sont 64 caractères hexadécimaux)
+	$router->get('/mot-de-passe-oublie', [ AuthController::class, 'forgotForm' ]);
+	$router->post('/mot-de-passe-oublie', [ AuthController::class, 'forgot' ]);
+	$router->get('/reinitialiser/@token:[a-f0-9]{64}', [ AuthController::class, 'resetForm' ]);
+	$router->post('/reinitialiser/@token:[a-f0-9]{64}', [ AuthController::class, 'reset' ]);
+	$router->get('/verification/@token:[a-f0-9]{64}', [ AuthController::class, 'verifyForm' ]);
+	$router->post('/verification/@token:[a-f0-9]{64}', [ AuthController::class, 'verify' ]);
+	$router->post('/verification/renvoyer', [ AuthController::class, 'resendVerification' ]);
+
 	// Tableau de bord et profil (utilisateur connecté)
 	$router->get('/dashboard', [ DashboardController::class, 'index' ]);
 	$router->get('/profil', [ ProfileController::class, 'show' ]);

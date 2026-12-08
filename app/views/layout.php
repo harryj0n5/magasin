@@ -18,6 +18,7 @@ $current = static function (string $prefix) use ($path): string {
     <title><?= e($title) ?> · Tsenako</title>
     <link rel="preload" href="/assets/fonts/public-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="/assets/css/app.css">
+    <?php include __DIR__ . '/_assets.php'; ?>
 </head>
 <body class="<?= $currentUser ? 'app' : 'guest' ?>">
 <a class="skip" href="#contenu">Aller au contenu</a>
@@ -25,12 +26,12 @@ $current = static function (string $prefix) use ($path): string {
 <?php if ($currentUser) { ?>
 <div class="shell">
     <aside class="sidebar">
-        <a class="brand" href="/dashboard">Tsenako</a>
+        <a class="brand" href="/produits">Tsenako</a>
 
         <nav class="menu" aria-label="Navigation principale">
-            <a href="/dashboard"<?= $current('/dashboard') ?>><?= icon('dashboard') ?>Tableau de bord</a>
             <a href="/produits"<?= $current('/produits') ?>><?= icon('box') ?>Produits</a>
             <a href="/corbeille"<?= $current('/corbeille') ?>><?= icon('trash') ?>Corbeille</a>
+            <a href="/dashboard"<?= $current('/dashboard') ?>><?= icon('dashboard') ?>Tableau de bord</a>
             <?php if ($currentUser->isAdmin()) { ?>
                 <p class="menu-title">Administration</p>
                 <a href="/categories"<?= $current('/categories') ?>><?= icon('tag') ?>Catégories</a>
@@ -52,8 +53,28 @@ $current = static function (string $prefix) use ($path): string {
 
     <div class="main-col">
         <main id="contenu">
+            <?php include __DIR__ . '/_breadcrumbs.php'; ?>
+
             <?php foreach ($flashes as $flash) { ?>
-                <p class="flash flash-<?= e($flash['type']) ?>" role="status"><?= e($flash['message']) ?></p>
+                <p class="flash flash-<?= e($flash['type']) ?>" role="<?= $flash['type'] === 'error' ? 'alert' : 'status' ?>"><?= e($flash['message']) ?></p>
+            <?php } ?>
+
+            <?php if (!$currentUser->isEmailVerified()) { ?>
+                <div class="notice" role="status">
+                    <span>Votre adresse e-mail n'est pas encore confirmée.</span>
+                    <form method="post" action="/verification/renvoyer" data-loading="Envoi…">
+                        <?= \app\utils\Csrf::field() ?>
+                        <button type="submit" class="link">Renvoyer le lien de confirmation</button>
+                    </form>
+                </div>
+            <?php } ?>
+
+            <?php if ($alertCount > 0) { ?>
+                <p class="notice" role="status">
+                    <?= icon('bell') ?>
+                    <span><strong><?= e($alertCount) ?></strong> produit(s) en rupture ou en stock faible.</span>
+                    <a href="<?= e(query_url('/produits', array_filter(['stock' => 'alert', 'mine' => $currentUser->isAdmin() ? null : 1]))) ?>">Voir ces produits</a>
+                </p>
             <?php } ?>
 
             <?= $content ?>
@@ -71,8 +92,10 @@ $current = static function (string $prefix) use ($path): string {
     </header>
 
     <main id="contenu">
+        <?php include __DIR__ . '/_breadcrumbs.php'; ?>
+
         <?php foreach ($flashes as $flash) { ?>
-            <p class="flash flash-<?= e($flash['type']) ?>" role="status"><?= e($flash['message']) ?></p>
+            <p class="flash flash-<?= e($flash['type']) ?>" role="<?= $flash['type'] === 'error' ? 'alert' : 'status' ?>"><?= e($flash['message']) ?></p>
         <?php } ?>
 
         <?= $content ?>

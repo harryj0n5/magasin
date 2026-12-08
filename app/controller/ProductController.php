@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace app\controller;
 
+use app\model\ProductFilter;
 use app\repository\AuditRepository;
 use app\repository\CategoryRepository;
 use app\repository\ProductRepository;
@@ -24,14 +25,24 @@ class ProductController extends BaseController
         return new ProductService(new ProductRepository($db), new CategoryRepository($db), new AuditRepository($db));
     }
 
+    /** Adresse de la liste avec la dernière recherche, les filtres et le tri de l'utilisateur. */
+    private function listUrl(): string
+    {
+        $query = (string) ($_SESSION['products_list'] ?? '');
+        return '/produits' . ($query !== '' ? '?' . $query : '');
+    }
+
     public function index(): void
     {
-        if (!$this->requireUser()) {
+        $user = $this->requireUser();
+        if (!$user) {
             return;
         }
-        $page = (int) ($this->app->request()->query['page'] ?? 1);
-        $data = $this->service()->paginate($page);
-        $this->render('products/index', ['title' => 'Produits'] + $data);
+        $filter = ProductFilter::fromQuery($this->app->request()->query->getData());
+        $data = $this->service()->search($filter, $user);
+        // On garde la recherche, les filtres et le tri : les liens « Retour à la liste » les retrouvent.
+        $_SESSION['products_list'] = http_build_query($filter->toQuery());
+        $this->render('products/index', ['title' => 'Produits', 'breadcrumbs' => [['Produits', null]]] + $data);
     }
 
     public function show(string $id): void
@@ -45,7 +56,13 @@ class ProductController extends BaseController
             $this->abort(404);
             return;
         }
-        $this->render('products/show', ['title' => $product->name, 'product' => $product]);
+        $this->render('products/show', [
+            'title'       => $product->name,
+            'product'     => $product,
+            'history'     => $this->service()->history($product->id),
+            'listUrl'     => $this->listUrl(),
+            'breadcrumbs' => [['Produits', $this->listUrl()], [$product->name, null]],
+        ]);
     }
 
     public function createForm(): void
@@ -53,7 +70,8 @@ class ProductController extends BaseController
         if (!$this->requireUser()) {
             return;
         }
-        $this->renderForm('Nouveau produit', '/produits', null, [], []);
+        // Valeurs par défaut : un nouveau produit commence à 0 en stock, avec le seuil d'alerte de la base.
+        $this->renderForm('Nouveau produit', '/produits', null, [], ['price' => '0', 'stock' => '0', 'min_stock' => '5']);
     }
 
     public function create(): void
@@ -135,7 +153,10 @@ class ProductController extends BaseController
             $this->forbidden($e->getMessage());
             return;
         }
-        $this->render('products/delete', ['title' => 'Supprimer le produit', 'product' => $product]);
+        $this->render('products/delete', [
+            'title' => 'Supprimer le produit', 'product' => $product,
+            'breadcrumbs' => [['Produits', $this->listUrl()], [$product->name, '/produits/' . $product->id], ['Supprimer', null]],
+        ]);
     }
 
     public function delete(string $id): void
@@ -153,14 +174,23 @@ class ProductController extends BaseController
             $this->forbidden($e->getMessage());
             return;
         }
-        Session::flash('success', 'Produit déplacé dans la corbeille.');
-        $this->app->redirect('/produits');
+        Session::flash('success', 'Produit déplacé dans la corbeille. Vous pouvez le restaurer depuis la corbeille.');
+        $this->app->redirect($this->listUrl());
     }
 
     /** Affiche le formulaire commun création / modification (erreurs par champ + valeurs ressaisies). */
     private function renderForm(string $title, string $action, ?int $productId, array $errors, array $old): void
     {
+        $crumbs = [['Produits', $this->listUrl()]];
+        if ($productId) {
+            $crumbs[] = ['Détail du produit', '/produits/' . $productId];
+            $crumbs[] = ['Modifier', null];
+        } else {
+            $crumbs[] = ['Nouveau produit', null];
+        }
         $this->render('products/form', [
+            'breadcrumbs' => $crumbs,
+            'listUrl'    => $this->listUrl(),
             'title'      => $title,
             'action'     => $action,
             'productId'  => $productId,

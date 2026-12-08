@@ -6,7 +6,7 @@
 
 <?php if ($category->isDeletable()) { ?>
     <p>Voulez-vous vraiment supprimer la catégorie <strong><?= e($category->name) ?></strong> ? Cette action est définitive.</p>
-    <form method="post" action="/categories/<?= e($category->id) ?>/supprimer">
+    <form data-loading="Suppression…" method="post" action="/categories/<?= e($category->id) ?>/supprimer">
         <?= \app\utils\Csrf::field() ?>
         <button type="submit" class="btn btn-danger">Oui, supprimer</button>
         <a class="btn btn-secondary" href="/categories">Annuler</a>

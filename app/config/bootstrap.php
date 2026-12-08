@@ -22,6 +22,7 @@ $app = Flight::app();
  * will be returned by the require statement where you can assign it to a var.
  */
 $config = require('config.php');
+$app->set('app_url', $config['app_url'] ?? 'http://localhost:8000');
 
 // Fonctions d'aide pour les vues (e(), money()) et démarrage de la session.
 // La session démarre avant services.php : Tracy réutilise alors celle-ci au lieu d'en créer une autre.

@@ -12,13 +12,25 @@ $notifications = $old ? !empty($old['notifications']) : $currentUser->notificati
 <h1>Mon profil</h1>
 
 <dl class="details panel">
-    <dt>E-mail</dt><dd><?= e($currentUser->email) ?></dd>
+    <dt>E-mail</dt><dd><?= e($currentUser->email) ?>
+        <?php if ($currentUser->isEmailVerified()) { ?>
+            <span class="badge badge-ok">Adresse confirmée</span>
+        <?php } else { ?>
+            <span class="badge badge-low">Non confirmée</span>
+            <form method="post" action="/verification/renvoyer" class="inline" data-loading="Envoi…">
+                <?= \app\utils\Csrf::field() ?>
+                <button type="submit" class="link">Renvoyer le lien</button>
+            </form>
+        <?php } ?>
+    </dd>
     <dt>Rôle</dt><dd><?= e($currentUser->roleLabel()) ?></dd>
     <dt>Membre depuis</dt><dd><?= e($currentUser->createdAt) ?></dd>
 </dl>
 
+<p><small>L'adresse e-mail et le rôle ne se modifient pas ici : l'adresse sert à vous identifier et à confirmer votre compte.</small></p>
+
 <h2>Mes informations</h2>
-<form class="form-panel" method="post" action="/profil" novalidate>
+<form class="form-panel" method="post" action="/profil" novalidate data-loading="Enregistrement…">
     <?= \app\utils\Csrf::field() ?>
 
     <div class="field">
@@ -47,7 +59,7 @@ $notifications = $old ? !empty($old['notifications']) : $currentUser->notificati
 </form>
 
 <h2>Changer mon mot de passe</h2>
-<form class="form-panel" method="post" action="/profil/mot-de-passe" novalidate>
+<form class="form-panel" method="post" action="/profil/mot-de-passe" novalidate data-loading="Modification…">
     <?= \app\utils\Csrf::field() ?>
 
     <div class="field">

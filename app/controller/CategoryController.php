@@ -23,7 +23,7 @@ class CategoryController extends BaseController
         if (!$this->requireAdmin()) {
             return;
         }
-        $this->render('categories/index', ['title' => 'Catégories', 'categories' => $this->service()->all()]);
+        $this->render('categories/index', ['title' => 'Catégories', 'categories' => $this->service()->all(), 'breadcrumbs' => [['Catégories', null]]]);
     }
 
     public function createForm(): void
@@ -98,7 +98,7 @@ class CategoryController extends BaseController
             $this->abort(404);
             return;
         }
-        $this->render('categories/delete', ['title' => 'Supprimer la catégorie', 'category' => $category, 'errors' => []]);
+        $this->render('categories/delete', ['title' => 'Supprimer la catégorie', 'category' => $category, 'errors' => [], 'breadcrumbs' => [['Catégories', '/categories'], ['Supprimer', null]]]);
     }
 
     public function delete(string $id): void
@@ -127,6 +127,7 @@ class CategoryController extends BaseController
     {
         $this->render('categories/form', [
             'title' => $title, 'action' => $action, 'categoryId' => $categoryId, 'errors' => $errors, 'old' => $old,
+            'breadcrumbs' => [['Catégories', '/categories'], [$categoryId ? 'Modifier' : 'Nouvelle catégorie', null]],
         ], $errors ? 422 : 200);
     }
 }

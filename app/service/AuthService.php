@@ -5,8 +5,11 @@ namespace app\service;
 
 use app\model\LoginAttempt;
 use app\model\User;
+use app\model\UserToken;
 use app\repository\LoginAttemptRepository;
 use app\repository\UserRepository;
+use app\repository\UserTokenRepository;
+use app\utils\Mailer;
 use app\utils\ValidationException;
 
 /** Règles métier de l'inscription et de la connexion. */
@@ -20,11 +23,15 @@ class AuthService
 
     private UserRepository $users;
     private LoginAttemptRepository $attempts;
+    private UserTokenRepository $tokens;
+    private string $baseUrl;
 
-    public function __construct(UserRepository $users, LoginAttemptRepository $attempts)
+    public function __construct(UserRepository $users, LoginAttemptRepository $attempts, UserTokenRepository $tokens, string $baseUrl)
     {
         $this->users = $users;
         $this->attempts = $attempts;
+        $this->tokens = $tokens;
+        $this->baseUrl = rtrim($baseUrl, '/');
     }
 
     /** Crée un compte (rôle 'user' imposé par la base) et renvoie son identifiant. */
@@ -95,5 +102,107 @@ class AuthService
 
         $this->attempts->clearFailures($email, $ip);
         return $user;
+    }
+
+    // ---------------------------------------------------------------------
+    //  Vérification de l'adresse e-mail
+    // ---------------------------------------------------------------------
+
+    /** Envoie (dans le journal des e-mails) un lien de vérification valable 24 h. */
+    public function sendVerification(User $user): void
+    {
+        if ($user->id === null || $user->isEmailVerified()) {
+            return;
+        }
+        $token = UserToken::generate();
+        $this->tokens->create($user->id, UserToken::TYPE_VERIFY, UserToken::hash($token), UserToken::TTL_VERIFY);
+        Mailer::send(
+            $user->email,
+            'Confirmez votre adresse e-mail',
+            "Bonjour {$user->name},\n\nPour confirmer votre adresse, ouvrez ce lien (valable 24 heures) :\n{$this->baseUrl}/verification/{$token}"
+        );
+    }
+
+    /** Le lien est-il valide (existant, non utilisé, non expiré) ? */
+    public function isVerificationTokenValid(string $token): bool
+    {
+        return $this->validToken($token, UserToken::TYPE_VERIFY) !== null;
+    }
+
+    /** Confirme l'adresse. Renvoie false si le lien est invalide ou expiré. */
+    public function verifyEmail(string $token): bool
+    {
+        $t = $this->validToken($token, UserToken::TYPE_VERIFY);
+        if ($t === null) {
+            return false;
+        }
+        $this->users->markEmailVerified($t->userId);
+        $this->tokens->markUsed((int) $t->id);
+        return true;
+    }
+
+    // ---------------------------------------------------------------------
+    //  Mot de passe oublié
+    // ---------------------------------------------------------------------
+
+    /**
+     * Demande de réinitialisation. Ne dit jamais si l'adresse existe : le contrôleur affiche
+     * le même message dans tous les cas.
+     */
+    public function requestPasswordReset(string $email): void
+    {
+        $email = User::normalizeEmail($email);
+        if (filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
+            return;
+        }
+        $user = $this->users->findByEmail($email);
+        if ($user === null || $user->id === null) {
+            return;
+        }
+        $token = UserToken::generate();
+        $this->tokens->create($user->id, UserToken::TYPE_RESET, UserToken::hash($token), UserToken::TTL_RESET);
+        Mailer::send(
+            $user->email,
+            'Réinitialisation de votre mot de passe',
+            "Bonjour {$user->name},\n\nPour choisir un nouveau mot de passe, ouvrez ce lien (valable 1 heure) :\n{$this->baseUrl}/reinitialiser/{$token}\n\nSi vous n'avez rien demandé, ignorez ce message."
+        );
+    }
+
+    public function isResetTokenValid(string $token): bool
+    {
+        return $this->validToken($token, UserToken::TYPE_RESET) !== null;
+    }
+
+    /** Applique le nouveau mot de passe. Le jeton est à usage unique. */
+    public function resetPassword(string $token, array $input): void
+    {
+        $t = $this->validToken($token, UserToken::TYPE_RESET);
+        if ($t === null) {
+            throw new ValidationException(['form' => 'Ce lien est invalide ou a expiré. Faites une nouvelle demande.']);
+        }
+
+        $new = (string) ($input['new_password'] ?? '');
+        $confirm = (string) ($input['new_password_confirm'] ?? '');
+        $errors = [];
+        if (!User::passwordIsValid($new)) {
+            $errors['new_password'] = 'Le mot de passe doit contenir au moins ' . User::PASSWORD_MIN . ' caractères, dont une lettre et un chiffre.';
+        } elseif ($new !== $confirm) {
+            $errors['new_password_confirm'] = 'Les deux mots de passe ne correspondent pas.';
+        }
+        if ($errors) {
+            throw new ValidationException($errors);
+        }
+
+        $this->users->updatePasswordHash($t->userId, password_hash($new, PASSWORD_DEFAULT));
+        $this->tokens->markUsed((int) $t->id);
+    }
+
+    private function validToken(string $token, string $type): ?UserToken
+    {
+        if (!preg_match('/^[a-f0-9]{64}$/', $token)) {
+            return null;
+        }
+        $t = $this->tokens->find(UserToken::hash($token), $type);
+        return ($t !== null && $t->isValid()) ? $t : null;
     }
 }

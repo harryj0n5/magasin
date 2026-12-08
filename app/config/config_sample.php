@@ -65,6 +65,9 @@ return [
 	/**************************************
 	 *         Database Settings          *
 	 **************************************/
+	// Adresse publique du site : sert à fabriquer les liens des e-mails (jamais déduite de la requête).
+	'app_url' => 'http://localhost:8000',
+
 	'database' => [
 		// MySQL Example:
 		// 'host'     => 'localhost',      // Database host (e.g., 'localhost', 'db.example.com')

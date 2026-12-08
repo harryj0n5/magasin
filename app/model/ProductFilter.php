@@ -24,6 +24,10 @@ class ProductFilter
         'deleted_at' => 'p.deleted_at',
     ];
 
+    /** Filtre « en alerte » : rupture ou stock faible. */
+    public const STOCK_ALERT = 'alert';
+    public const SEARCH_MAX = 100;
+
     public const PER_PAGE_OPTIONS = [10, 20, 50];
     public const DEFAULT_PER_PAGE = 10;
 
@@ -31,6 +35,7 @@ class ProductFilter
     public ?int $categoryId = null;
     public ?string $stockStatus = null;   // Product::STOCK_* ou null (tous)
     public ?int $ownerId = null;          // null = tous les propriétaires
+    public bool $mine = false;            // « mes produits » (le service renseigne ownerId)
     public string $scope = self::SCOPE_ACTIVE;
     public string $sort = 'created_at';
     public string $direction = 'desc';
@@ -41,13 +46,14 @@ class ProductFilter
     public static function fromQuery(array $query): self
     {
         $f = new self();
-        $f->search = trim((string) ($query['q'] ?? ''));
+        $f->search = mb_substr(trim((string) ($query['q'] ?? '')), 0, self::SEARCH_MAX);
 
         $category = (int) ($query['category'] ?? 0);
         $f->categoryId = $category > 0 ? $category : null;
 
         $stock = (string) ($query['stock'] ?? '');
-        $f->stockStatus = in_array($stock, Product::STOCK_STATUSES, true) ? $stock : null;
+        $f->stockStatus = in_array($stock, array_merge(Product::STOCK_STATUSES, [self::STOCK_ALERT]), true) ? $stock : null;
+        $f->mine = (string) ($query['mine'] ?? '') === '1';
 
         $sort = (string) ($query['sort'] ?? '');
         if (isset(self::SORTABLE[$sort])) {
@@ -60,6 +66,12 @@ class ProductFilter
         $f->perPage = in_array($perPage, self::PER_PAGE_OPTIONS, true) ? $perPage : self::DEFAULT_PER_PAGE;
 
         return $f;
+    }
+
+    /** Y a-t-il un filtre ou une recherche actifs (hors tri et pagination) ? */
+    public function isFiltered(): bool
+    {
+        return $this->search !== '' || $this->categoryId !== null || $this->stockStatus !== null || $this->mine;
     }
 
     public function isTrash(): bool
@@ -94,6 +106,7 @@ class ProductFilter
             'q' => $this->search,
             'category' => $this->categoryId,
             'stock' => $this->stockStatus,
+            'mine' => $this->mine ? 1 : null,
             'sort' => $this->sort,
             'dir' => $this->direction,
             'per_page' => $this->perPage,

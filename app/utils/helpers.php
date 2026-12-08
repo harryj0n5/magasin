@@ -13,6 +13,19 @@ function money(int $amount): string
     return number_format($amount, 0, ',', "\u{202F}") . ' Ar';
 }
 
+/** Construit une adresse avec sa query string : query_url('/produits', ['page' => 2]) -> "/produits?page=2". */
+function query_url(string $path, array $query): string
+{
+    return $query ? $path . '?' . http_build_query($query) : $path;
+}
+
+/** Date lisible : "2026-12-08 14:03:00" -> "08/12/2026 14:03" (les dates sont stockées en UTC). */
+function date_fr(?string $date): string
+{
+    $time = $date ? strtotime($date . ' UTC') : false;
+    return $time ? gmdate('d/m/Y H:i', $time) : '—';
+}
+
 /** Petites icônes SVG du menu (contenu fixe et sûr : à afficher sans échappement). */
 function icon(string $name): string
 {
@@ -21,6 +34,7 @@ function icon(string $name): string
         'box'        => '<path d="M21 8 12 3 3 8v8l9 5 9-5V8Z"/><path d="m3 8 9 5 9-5M12 13v8"/>',
         'trash'      => '<path d="M4 7h16M10 11v6M14 11v6"/><path d="M6 7l1 13h10l1-13M9 7V4h6v3"/>',
         'tag'        => '<path d="M3 12V4h8l10 10-8 8L3 12Z"/><circle cx="7.5" cy="8.5" r="1.2"/>',
+        'bell'       => '<path d="M6 16V11a6 6 0 1 1 12 0v5l2 2H4l2-2Z"/><path d="M10 21h4"/>',
         'logout'     => '<path d="M9 4H5v16h4M16 8l4 4-4 4M20 12H9"/>',
     ];
     return '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">'

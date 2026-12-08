@@ -4,7 +4,7 @@
 <p><strong>Cette action est irréversible.</strong></p>
 
 <!-- La purge se fait en POST avec jeton CSRF, jamais en GET -->
-<form method="post" action="/corbeille/<?= e($product->id) ?>/purger">
+<form data-loading="Suppression…" method="post" action="/corbeille/<?= e($product->id) ?>/purger">
     <?= \app\utils\Csrf::field() ?>
     <button type="submit" class="btn btn-danger">Oui, supprimer définitivement</button>
     <a class="btn btn-secondary" href="/corbeille">Annuler</a>

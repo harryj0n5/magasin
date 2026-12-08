@@ -5,11 +5,24 @@
  * @var array  $errors     erreurs par champ
  * @var array  $old        valeurs à réafficher
  * @var array  $categories liste des catégories (id, name)
+ * @var string $listUrl    liste des produits (recherche et filtres conservés)
  */
 ?>
 <h1><?= e($title) ?></h1>
 
-<form class="form-panel" method="post" action="<?= e($action) ?>" novalidate>
+<?php if ($errors) { ?>
+    <!-- Résumé des erreurs : chaque message renvoie au champ concerné -->
+    <div class="error-summary" role="alert" tabindex="-1">
+        <strong>Le formulaire contient <?= e(count($errors)) ?> erreur(s). Rien n'a été enregistré.</strong>
+        <ul>
+            <?php foreach ($errors as $field => $message) { ?>
+                <li><a href="#<?= e($field) ?>"><?= e($message) ?></a></li>
+            <?php } ?>
+        </ul>
+    </div>
+<?php } ?>
+
+<form class="form-panel" method="post" action="<?= e($action) ?>" novalidate data-loading="Enregistrement…">
     <?= \app\utils\Csrf::field() ?>
 
     <div class="field">
@@ -65,5 +78,5 @@
     </div>
 
     <button type="submit" class="btn">Enregistrer</button>
-    <a class="btn btn-secondary" href="<?= $productId ? '/produits/' . e($productId) : '/produits' ?>">Annuler</a>
+    <a class="btn btn-secondary" href="<?= $productId ? '/produits/' . e($productId) : e($listUrl) ?>">Annuler</a>
 </form>

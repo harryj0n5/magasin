@@ -1,6 +1,6 @@
 <div class="auth">
 <h1>Inscription</h1>
-<form class="form-panel" method="post" action="/register" novalidate>
+<form class="form-panel" method="post" action="/register" novalidate data-loading="Création du compte…">
     <?= \app\utils\Csrf::field() ?>
 
     <div class="field">

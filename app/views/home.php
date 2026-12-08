@@ -1,15 +1,4 @@
-<?php if ($currentUser) { ?>
-    <div class="page-head">
-        <div>
-            <h1>Tsenako</h1>
-            <p class="lede">Bon retour, <?= e($currentUser->name) ?>.</p>
-        </div>
-    </div>
-    <p class="actions">
-        <a class="btn" href="/dashboard">Aller au tableau de bord</a>
-        <a class="btn btn-secondary" href="/produits">Voir les produits</a>
-    </p>
-<?php } else { ?>
+
     <section class="hero">
         <div class="hero-text">
         <h1>Votre catalogue et votre stock, au même endroit.</h1>
@@ -36,7 +25,7 @@
     <ul class="features">
         <li>
             <h2>Voir les alertes de stock</h2>
-            <p>Chaque produit a un seuil d'alerte. Les ruptures et les stocks faibles ressortent dès le tableau de bord.</p>
+            <p>Chaque produit a un seuil d'alerte. Les ruptures et les stocks faibles ressortent dès la liste des produits.</p>
         </li>
         <li>
             <h2>Récupérer ce qui est supprimé</h2>
@@ -47,4 +36,3 @@
             <p>Chacun gère ses produits. Les administrateurs gèrent les catégories et peuvent intervenir sur tout le catalogue.</p>
         </li>
     </ul>
-<?php } ?>

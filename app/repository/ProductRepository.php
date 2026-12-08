@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace app\repository;
 
 use app\model\Product;
+use app\model\ProductFilter;
 use PDO;
 
 /** Accès SQL à la table `products`. Les produits supprimés (deleted_at) sont ignorés. */
@@ -37,6 +38,82 @@ class ProductRepository
         $stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
         $stmt->execute();
         return array_map([Product::class, 'fromRow'], $stmt->fetchAll(PDO::FETCH_ASSOC));
+    }
+
+    /** Condition WHERE d'un filtre. Les valeurs passent toujours par des paramètres liés. */
+    private function where(ProductFilter $f, array &$params): string
+    {
+        $where = [$f->isTrash() ? 'p.deleted_at IS NOT NULL' : 'p.deleted_at IS NULL'];
+
+        if ($f->search !== '') {
+            $where[] = "(p.name LIKE :q ESCAPE '\\' OR p.sku LIKE :q ESCAPE '\\' OR c.name LIKE :q ESCAPE '\\')";
+            $params[':q'] = '%' . addcslashes($f->search, '%_\\') . '%';
+        }
+        if ($f->categoryId !== null) {
+            $where[] = 'p.category_id = :category';
+            $params[':category'] = $f->categoryId;
+        }
+        if ($f->ownerId !== null) {
+            $where[] = 'p.owner_id = :owner';
+            $params[':owner'] = $f->ownerId;
+        }
+        switch ($f->stockStatus) {
+            case Product::STOCK_OUT:
+                $where[] = 'p.stock <= 0';
+                break;
+            case Product::STOCK_LOW:
+                $where[] = 'p.stock > 0 AND p.stock <= p.min_stock';
+                break;
+            case Product::STOCK_OK:
+                $where[] = 'p.stock > p.min_stock';
+                break;
+            case ProductFilter::STOCK_ALERT:
+                $where[] = 'p.stock <= p.min_stock';
+                break;
+        }
+        return ' WHERE ' . implode(' AND ', $where);
+    }
+
+    private function bind(\PDOStatement $stmt, array $params): void
+    {
+        foreach ($params as $name => $value) {
+            $stmt->bindValue($name, $value, is_int($value) ? PDO::PARAM_INT : PDO::PARAM_STR);
+        }
+    }
+
+    /** Nombre de produits correspondant au filtre (pour la pagination). */
+    public function countFiltered(ProductFilter $f): int
+    {
+        $params = [];
+        $sql = 'SELECT COUNT(*) FROM products p JOIN categories c ON c.id = p.category_id' . $this->where($f, $params);
+        $stmt = $this->db->prepare($sql);
+        $this->bind($stmt, $params);
+        $stmt->execute();
+        return (int) $stmt->fetchColumn();
+    }
+
+    /** Une page de produits : filtre + tri sur TOUTE la liste + pagination SQL. @return Product[] */
+    public function findFiltered(ProductFilter $f): array
+    {
+        $params = [];
+        // La colonne et le sens du tri viennent d'une liste blanche (ProductFilter::SORTABLE), jamais de l'URL.
+        $sql = self::SELECT . $this->where($f, $params)
+            . ' ORDER BY ' . $f->sortColumn() . ' ' . $f->sortDirection() . ', p.id DESC LIMIT :limit OFFSET :offset';
+        $stmt = $this->db->prepare($sql);
+        $this->bind($stmt, $params);
+        $stmt->bindValue(':limit', $f->perPage, PDO::PARAM_INT);
+        $stmt->bindValue(':offset', $f->offset(), PDO::PARAM_INT);
+        $stmt->execute();
+        return array_map([Product::class, 'fromRow'], $stmt->fetchAll(PDO::FETCH_ASSOC));
+    }
+
+    /** Produits actifs en rupture ou en stock faible ($ownerId null = tous). */
+    public function countAlerts(?int $ownerId): int
+    {
+        $stmt = $this->db->prepare('SELECT COUNT(*) FROM products WHERE deleted_at IS NULL AND stock <= min_stock AND (:o IS NULL OR owner_id = :o)');
+        $stmt->bindValue(':o', $ownerId, $ownerId === null ? PDO::PARAM_NULL : PDO::PARAM_INT);
+        $stmt->execute();
+        return (int) $stmt->fetchColumn();
     }
 
     public function findActive(int $id): ?Product
