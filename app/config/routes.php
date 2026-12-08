@@ -7,6 +7,8 @@ use app\controller\ErrorController;
 use app\controller\HomeController;
 use app\controller\ProductController;
 use app\controller\ProfileController;
+use app\controller\PurchaseController;
+use app\controller\SaleController;
 use app\controller\TrashController;
 use app\middlewares\SecurityHeadersMiddleware;
 use flight\Engine;
@@ -62,6 +64,16 @@ $router->group('', function (Router $router) {
 	$router->post('/produits/@id:[0-9]+/modifier', [ ProductController::class, 'update' ]);
 	$router->get('/produits/@id:[0-9]+/supprimer', [ ProductController::class, 'deleteConfirm' ]);
 	$router->post('/produits/@id:[0-9]+/supprimer', [ ProductController::class, 'delete' ]);
+
+	// Ventes (le stock diminue) et achats (le stock augmente). On n'efface jamais : on annule (confirmation puis POST).
+	foreach ([ '/ventes' => SaleController::class, '/achats' => PurchaseController::class ] as $path => $controller) {
+		$router->get($path, [ $controller, 'index' ]);
+		$router->get($path . '/nouveau', [ $controller, 'createForm' ]);
+		$router->post($path, [ $controller, 'create' ]);
+		$router->get($path . '/@id:[0-9]+', [ $controller, 'show' ]);
+		$router->get($path . '/@id:[0-9]+/annuler', [ $controller, 'cancelConfirm' ]);
+		$router->post($path . '/@id:[0-9]+/annuler', [ $controller, 'cancel' ]);
+	}
 
 	// Corbeille : celle de l'utilisateur (admin : celle de tous). La purge est réservée à l'admin.
 	$router->get('/corbeille', [ TrashController::class, 'index' ]);

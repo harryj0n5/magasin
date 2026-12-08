@@ -109,3 +109,61 @@ CREATE TABLE
     );
 
 CREATE INDEX IF NOT EXISTS idx_audit_entity ON audit_log (entity, entity_id, created_at);
+
+-- ---------------------------------------------------------------------
+-- VENTES ET ACHATS : une table d'en-têtes (orders) + une table de lignes.
+--   type = 'sale'     : vente  (le stock DIMINUE, le total alimente le chiffre d'affaires)
+--   type = 'purchase' : achat  (le stock AUGMENTE, le total est une dépense)
+-- Une commande n'est jamais effacée : on l'ANNULE (cancelled_at), ce qui
+-- remet le stock en place et la retire du chiffre d'affaires (BESOIN 7).
+-- ---------------------------------------------------------------------
+CREATE TABLE
+    IF NOT EXISTS orders (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        type TEXT NOT NULL CHECK (type IN ('sale', 'purchase')),
+        party_name TEXT, -- client (vente) ou fournisseur (achat), facultatif
+        total INTEGER NOT NULL DEFAULT 0 CHECK (total >= 0), -- en Ariary, somme des lignes
+        user_id INTEGER NOT NULL REFERENCES users (id) ON DELETE RESTRICT,
+        cancelled_at TEXT, -- NULL = valide, date = annulée
+        cancelled_by INTEGER REFERENCES users (id) ON DELETE SET NULL,
+        created_at TEXT NOT NULL DEFAULT (datetime ('now'))
+    );
+
+CREATE INDEX IF NOT EXISTS idx_orders_type_date ON orders (type, created_at);
+
+CREATE INDEX IF NOT EXISTS idx_orders_user ON orders (user_id, type, created_at);
+
+-- Les lignes gardent le NOM, le SKU et le PRIX du moment : l'historique reste lisible
+-- même si le produit change de prix, est renommé ou supprimé définitivement
+-- (SET NULL : pas de ligne orpheline qui bloque la purge, pas de cascade qui efface des ventes).
+CREATE TABLE
+    IF NOT EXISTS order_items (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        order_id INTEGER NOT NULL REFERENCES orders (id) ON DELETE CASCADE,
+        product_id INTEGER REFERENCES products (id) ON DELETE SET NULL,
+        product_name TEXT NOT NULL,
+        sku TEXT NOT NULL,
+        quantity INTEGER NOT NULL CHECK (quantity > 0),
+        unit_price INTEGER NOT NULL CHECK (unit_price >= 0), -- prix de vente ou coût d'achat
+        line_total INTEGER NOT NULL CHECK (line_total >= 0)
+    );
+
+CREATE INDEX IF NOT EXISTS idx_order_items_order ON order_items (order_id);
+
+CREATE INDEX IF NOT EXISTS idx_order_items_product ON order_items (product_id);
+
+-- Journal des mouvements de stock : chaque variation est expliquée (qui, quand, pourquoi)
+-- et garde le stock obtenu, pour pouvoir vérifier les chiffres a posteriori.
+CREATE TABLE
+    IF NOT EXISTS stock_movements (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        product_id INTEGER NOT NULL REFERENCES products (id) ON DELETE CASCADE,
+        type TEXT NOT NULL CHECK (type IN ('initial', 'sale', 'purchase', 'sale_cancel', 'purchase_cancel', 'adjustment')),
+        quantity INTEGER NOT NULL, -- variation signée : -3 = trois unités sorties
+        stock_after INTEGER NOT NULL CHECK (stock_after >= 0),
+        order_id INTEGER REFERENCES orders (id) ON DELETE SET NULL,
+        user_id INTEGER REFERENCES users (id) ON DELETE SET NULL,
+        created_at TEXT NOT NULL DEFAULT (datetime ('now'))
+    );
+
+CREATE INDEX IF NOT EXISTS idx_stock_movements_product ON stock_movements (product_id, created_at);

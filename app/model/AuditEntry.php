@@ -14,13 +14,16 @@ class AuditEntry
     public const ACTION_DELETE = 'delete';
     public const ACTION_RESTORE = 'restore';
     public const ACTION_PURGE = 'purge';
+    public const ACTION_CANCEL = 'cancel';
     public const ACTIONS = [
         self::ACTION_CREATE, self::ACTION_UPDATE, self::ACTION_DELETE,
-        self::ACTION_RESTORE, self::ACTION_PURGE,
+        self::ACTION_RESTORE, self::ACTION_PURGE, self::ACTION_CANCEL,
     ];
 
     public const ENTITY_PRODUCT = 'product';
     public const ENTITY_CATEGORY = 'category';
+    public const ENTITY_SALE = 'sale';
+    public const ENTITY_PURCHASE = 'purchase';
 
     public ?int $id = null;
     public ?int $userId = null;
@@ -66,6 +69,7 @@ class AuditEntry
             self::ACTION_DELETE => 'Suppression',
             self::ACTION_RESTORE => 'Restauration',
             self::ACTION_PURGE => 'Suppression définitive',
+            self::ACTION_CANCEL => 'Annulation',
         ];
         return $labels[$this->action] ?? $this->action;
     }

@@ -30,6 +30,8 @@ $current = static function (string $prefix) use ($path): string {
 
         <nav class="menu" aria-label="Navigation principale">
             <a href="/produits"<?= $current('/produits') ?>><?= icon('box') ?>Produits</a>
+            <a href="/ventes"<?= $current('/ventes') ?>><?= icon('cart') ?>Ventes</a>
+            <a href="/achats"<?= $current('/achats') ?>><?= icon('truck') ?>Achats</a>
             <a href="/corbeille"<?= $current('/corbeille') ?>><?= icon('trash') ?>Corbeille</a>
             <a href="/dashboard"<?= $current('/dashboard') ?>><?= icon('dashboard') ?>Tableau de bord</a>
             <?php if ($currentUser->isAdmin()) { ?>
@@ -79,7 +81,7 @@ $current = static function (string $prefix) use ($path): string {
 
             <?= $content ?>
         </main>
-        <footer>Tsenako : gestion de catalogue et de stock</footer>
+        <footer>Tsenako : gestion de catalogue, de stock, de ventes et d'achats</footer>
     </div>
 </div>
 <?php } else { ?>
@@ -100,7 +102,7 @@ $current = static function (string $prefix) use ($path): string {
 
         <?= $content ?>
     </main>
-    <footer>Tsenako : gestion de catalogue et de stock</footer>
+    <footer>Tsenako : gestion de catalogue, de stock, de ventes et d'achats</footer>
 <?php } ?>
 </body>
 </html>

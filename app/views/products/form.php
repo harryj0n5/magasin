@@ -24,6 +24,10 @@
 
 <form class="form-panel" method="post" action="<?= e($action) ?>" novalidate data-loading="Enregistrement…">
     <?= \app\utils\Csrf::field() ?>
+    <?php if ($productId) { ?>
+        <!-- Stock au moment où le formulaire a été ouvert : s'il n'est pas modifié ici, une vente faite entre-temps n'est pas écrasée. -->
+        <input type="hidden" name="stock_seen" value="<?= e($old['stock_seen'] ?? '') ?>">
+    <?php } ?>
 
     <div class="field">
         <label for="name">Nom</label>
@@ -67,6 +71,7 @@
     <div class="field">
         <label for="stock">Stock</label>
         <input id="stock" name="stock" type="text" inputmode="numeric" value="<?= e($old['stock'] ?? '') ?>" required>
+        <?php if ($productId) { ?><small>Une correction manuelle est inscrite dans les mouvements de stock. Pour entrer ou sortir des articles, utilisez un achat ou une vente.</small><?php } ?>
         <?php if (isset($errors['stock'])) { ?><p class="error"><?= e($errors['stock']) ?></p><?php } ?>
     </div>
 

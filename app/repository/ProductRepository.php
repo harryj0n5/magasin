@@ -124,6 +124,68 @@ class ProductRepository
         return $row ? Product::fromRow($row) : null;
     }
 
+    /** Produits actifs proposés dans les formulaires de vente et d'achat ($ownerId null = tous), par nom. @return Product[] */
+    public function findSelectable(?int $ownerId, int $limit): array
+    {
+        $stmt = $this->db->prepare(
+            self::SELECT . ' WHERE p.deleted_at IS NULL AND (:o IS NULL OR p.owner_id = :o) ORDER BY p.name COLLATE NOCASE, p.id LIMIT :limit'
+        );
+        $stmt->bindValue(':o', $ownerId, $ownerId === null ? PDO::PARAM_NULL : PDO::PARAM_INT);
+        $stmt->bindValue(':limit', $limit, PDO::PARAM_INT);
+        $stmt->execute();
+        return array_map([Product::class, 'fromRow'], $stmt->fetchAll(PDO::FETCH_ASSOC));
+    }
+
+    /** Produits actifs correspondant à ces identifiants, en UNE requête. @return array<int,Product> indexés par id */
+    public function findActiveByIds(array $ids): array
+    {
+        $ids = array_values(array_unique(array_map('intval', $ids)));
+        if (!$ids) {
+            return [];
+        }
+        $marks = implode(',', array_fill(0, count($ids), '?'));
+        $stmt = $this->db->prepare(self::SELECT . ' WHERE p.deleted_at IS NULL AND p.id IN (' . $marks . ')');
+        $stmt->execute($ids);
+        $out = [];
+        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
+            $p = Product::fromRow($row);
+            $out[(int) $p->id] = $p;
+        }
+        return $out;
+    }
+
+    /**
+     * Retire $quantity du stock, seulement s'il y en a assez. Renvoie false sinon.
+     * La vérification et la baisse sont UNE seule instruction : impossible de vendre ce qu'on n'a pas.
+     * $activeOnly = false : accepte aussi un produit en corbeille (annulation d'un achat).
+     */
+    public function decrementStock(int $id, int $quantity, bool $activeOnly = true): bool
+    {
+        $stmt = $this->db->prepare(
+            "UPDATE products SET stock = stock - :q, updated_at = datetime('now')
+             WHERE id = :id AND stock >= :q" . ($activeOnly ? ' AND deleted_at IS NULL' : '')
+        );
+        $stmt->bindValue(':q', $quantity, PDO::PARAM_INT);
+        $stmt->bindValue(':id', $id, PDO::PARAM_INT);
+        $stmt->execute();
+        return $stmt->rowCount() === 1;
+    }
+
+    /** Ajoute $quantity au stock (aussi pour un produit en corbeille : le stock doit revenir). */
+    public function incrementStock(int $id, int $quantity): void
+    {
+        $stmt = $this->db->prepare("UPDATE products SET stock = stock + ?, updated_at = datetime('now') WHERE id = ?");
+        $stmt->execute([$quantity, $id]);
+    }
+
+    /** Stock actuel d'un produit (0 si le produit n'existe pas). */
+    public function stockOf(int $id): int
+    {
+        $stmt = $this->db->prepare('SELECT stock FROM products WHERE id = ?');
+        $stmt->execute([$id]);
+        return (int) $stmt->fetchColumn();
+    }
+
     /** Le SKU est-il déjà pris ? (on ignore le produit en cours de modification) */
     public function skuExists(string $sku, ?int $exceptId = null): bool
     {

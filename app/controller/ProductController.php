@@ -7,6 +7,7 @@ use app\model\ProductFilter;
 use app\repository\AuditRepository;
 use app\repository\CategoryRepository;
 use app\repository\ProductRepository;
+use app\repository\StockMovementRepository;
 use app\service\ProductService;
 use app\utils\ForbiddenException;
 use app\utils\NotFoundException;
@@ -22,7 +23,7 @@ class ProductController extends BaseController
     private function service(): ProductService
     {
         $db = $this->db();
-        return new ProductService(new ProductRepository($db), new CategoryRepository($db), new AuditRepository($db));
+        return new ProductService(new ProductRepository($db), new CategoryRepository($db), new AuditRepository($db), new StockMovementRepository($db));
     }
 
     /** Adresse de la liste avec la dernière recherche, les filtres et le tri de l'utilisateur. */
@@ -60,6 +61,7 @@ class ProductController extends BaseController
             'title'       => $product->name,
             'product'     => $product,
             'history'     => $this->service()->history($product->id),
+            'movements'   => $this->service()->movements($product->id),
             'listUrl'     => $this->listUrl(),
             'breadcrumbs' => [['Produits', $this->listUrl()], [$product->name, null]],
         ]);
@@ -110,7 +112,7 @@ class ProductController extends BaseController
         $this->renderForm('Modifier le produit', '/produits/' . $product->id . '/modifier', $product->id, [], [
             'name' => $product->name, 'sku' => $product->sku, 'description' => $product->description,
             'price' => $product->price, 'stock' => $product->stock, 'min_stock' => $product->minStock,
-            'category_id' => $product->categoryId,
+            'category_id' => $product->categoryId, 'stock_seen' => $product->stock,
         ]);
     }
 

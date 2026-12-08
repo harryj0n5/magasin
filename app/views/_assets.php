@@ -34,6 +34,20 @@
 .period a[aria-current="true"] { font-weight: 700; text-decoration: underline; }
 .source { font-size: .8125rem; opacity: .8; }
 .btn[disabled], button[disabled] { opacity: .6; cursor: progress; }
+[hidden] { display: none !important; }
+.lines { border: 0; margin: 0 0 1rem; padding: 0; }
+.lines legend { font-weight: 600; margin-bottom: .5rem; }
+.line-row { display: flex; flex-wrap: wrap; gap: .75rem; align-items: flex-start; margin: 0 0 .75rem; padding-bottom: .75rem; border-bottom: 1px solid rgba(128,128,128,.3); }
+.line-row .field { margin: 0; }
+.line-row .field-product { flex: 1 1 18rem; }
+.line-row .field-qty { flex: 0 1 9rem; }
+.badge-cancelled { border: 1px solid currentColor; opacity: .85; }
+.row-cancelled td, .row-cancelled th { opacity: .65; text-decoration: line-through; }
+.row-cancelled td:last-child, .row-cancelled td:nth-last-child(2) { text-decoration: none; }
+.trade-sum { margin: 0 0 1rem; }
+.trade-sum span { display: block; font-size: .875rem; opacity: .8; }
+.chart .axis { fill: currentColor; font-size: 11px; opacity: .75; }
+.chart .bar-sales { fill: #2b6cb0; }
 </style>
 <script nonce="<?= e($nonce) ?>">
 // Un formulaire POST ne part qu'une fois : le bouton est désactivé et indique que l'envoi est en cours.
@@ -49,6 +63,23 @@
             if (label && !button.classList.contains('link')) { button.dataset.label = button.textContent; button.textContent = label; }
             setTimeout(function () { button.disabled = true; }, 0);
         });
+    });
+    // Vente / achat : « Ajouter une ligne » copie le gabarit (sans JavaScript, les lignes déjà affichées suffisent).
+    document.addEventListener('DOMContentLoaded', function () {
+        document.querySelectorAll('[data-add-line]').forEach(function (button) { button.hidden = false; });
+    });
+    document.addEventListener('click', function (event) {
+        var button = event.target instanceof Element ? event.target.closest('[data-add-line]') : null;
+        var box = document.getElementById('lines');
+        var template = document.getElementById('line-template');
+        if (!button || !box || !template) { return; }
+        var next = box.querySelectorAll('.line-row').length;
+        var max = parseInt(box.dataset.max || '20', 10);
+        if (next >= max) { button.hidden = true; return; }
+        box.insertAdjacentHTML('beforeend', template.innerHTML.split('__INDEX__').join(String(next)));
+        if (next + 1 >= max) { button.hidden = true; }
+        var field = box.querySelector('.line-row:last-child select');
+        if (field) { field.focus(); }
     });
     // Retour arrière du navigateur : on réactive les formulaires.
     window.addEventListener('pageshow', function (event) {

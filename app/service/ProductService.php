@@ -10,6 +10,8 @@ use app\model\User;
 use app\repository\AuditRepository;
 use app\repository\CategoryRepository;
 use app\repository\ProductRepository;
+use app\repository\StockMovementRepository;
+use app\model\StockMovement;
 use app\utils\ForbiddenException;
 use app\utils\NotFoundException;
 use app\utils\ValidationException;
@@ -28,12 +30,20 @@ class ProductService
     private ProductRepository $products;
     private CategoryRepository $categories;
     private AuditRepository $audit;
+    private ?StockMovementRepository $movements;
 
-    public function __construct(ProductRepository $products, CategoryRepository $categories, AuditRepository $audit)
+    public function __construct(ProductRepository $products, CategoryRepository $categories, AuditRepository $audit, ?StockMovementRepository $movements = null)
     {
         $this->products = $products;
         $this->categories = $categories;
         $this->audit = $audit;
+        $this->movements = $movements;
+    }
+
+    /** Mouvements de stock d'un produit (ventes, achats, corrections), du plus récent au plus ancien. @return StockMovement[] */
+    public function movements(int $id): array
+    {
+        return $this->movements !== null ? $this->movements->forProduct($id) : [];
     }
 
     /**
@@ -92,16 +102,29 @@ class ProductService
     public function create(array $input, User $user): int
     {
         $this->validate($input, null);
-        $id = $this->products->create(Product::fromInput($input), (int) $user->id);
+        $product = Product::fromInput($input);
+        $id = $this->products->create($product, (int) $user->id);
+        if ($this->movements !== null && $product->stock > 0) {
+            $this->movements->add($id, StockMovement::INITIAL, $product->stock, $product->stock, null, (int) $user->id);
+        }
         $this->audit->add(AuditEntry::make($user->id, AuditEntry::ACTION_CREATE, AuditEntry::ENTITY_PRODUCT, $id));
         return $id;
     }
 
     public function update(int $id, array $input, User $user): void
     {
-        $this->getEditable($id, $user);   // 404 si absent, 403 si ce n'est pas le sien (sauf admin)
+        $current = $this->getEditable($id, $user);   // 404 si absent, 403 si ce n'est pas le sien (sauf admin)
         $this->validate($input, $id);
-        $this->products->update($id, Product::fromInput($input));
+        $product = Product::fromInput($input);
+        // Le formulaire a été ouvert avec un certain stock (stock_seen). S'il n'a pas été touché, on garde le stock
+        // actuel de la base : une vente enregistrée entre-temps ne doit pas être écrasée par un vieux formulaire.
+        if ((string) ($input['stock_seen'] ?? '') === trim((string) ($input['stock'] ?? ''))) {
+            $product->stock = $current->stock;
+        }
+        $this->products->update($id, $product);
+        if ($this->movements !== null && $product->stock !== $current->stock) {
+            $this->movements->add($id, StockMovement::ADJUSTMENT, $product->stock - $current->stock, $product->stock, null, (int) $user->id);
+        }
         $this->audit->add(AuditEntry::make($user->id, AuditEntry::ACTION_UPDATE, AuditEntry::ENTITY_PRODUCT, $id));
     }
 
